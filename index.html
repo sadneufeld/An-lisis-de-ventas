@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard de Ventas - Conexión Drive</title>
+    <title>Dashboard de Ventas</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
@@ -250,7 +250,7 @@
                 <!-- Botón de carga abajo de los filtros -->
                 <div class="w-full flex flex-col sm:flex-row sm:items-center gap-3 pt-1">
                     <button id="fetchBtn" class="bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2 px-6 rounded-md transition-colors flex justify-center items-center h-10 w-full sm:w-auto">
-                        <span id="btnText">Cargar Datos de Drive</span>
+                        <span id="btnText">Cargar Datos</span>
                         <div id="loadingSpinner" class="spinner hidden" style="width: 20px; height: 20px; border-width: 2px; margin-left: 10px;"></div>
                     </button>
                     <span id="statusMessage" class="text-sm font-medium text-slate-500 hidden">Obteniendo datos...</span>
@@ -351,7 +351,7 @@
                                         <span class="text-lg">💳</span>
                                         <h2 class="text-sm font-semibold text-slate-800">Métodos de pago</h2>
                                     </div>
-                                    <p class="text-xs text-slate-500 mt-1">Filtra las ventas por método de pago. La opción de cortesía, donación y degustación se excluye porque se analiza mediante MERMA COMANDA.</p>
+                                    <p class="text-xs text-slate-500 mt-1">Filtra las ventas por método de pago.</p>
                                 </div>
                                 <div class="flex gap-2">
                                     <button type="button" id="btnTodosMetodosPago" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-md border border-slate-200">Todos</button>
@@ -373,7 +373,7 @@
                                     <span class="text-lg">📊</span>
                                     <h2 class="text-sm font-semibold text-slate-800">Excluir picos del ticket promedio</h2>
                                 </div>
-                                <p class="text-xs text-slate-500 mb-2">Indica cuántos tickets más altos y más bajos quieres excluir del cálculo del ticket promedio. Los conteos de tickets no se modifican.</p>
+                                <p class="text-xs text-slate-500 mb-2">Indica cuántos tickets más altos y más bajos quieres excluir del cálculo del ticket promedio.</p>
                             </div>
                             <div class="flex items-center gap-2 shrink-0">
                                 <label for="ticketsExcluirPromedio" class="text-sm font-medium text-slate-700">Excluir</label>
@@ -392,7 +392,7 @@
         <!-- Indicadores Clave (KPIs) -->
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
             <div class="kpi-card bg-white rounded-xl shadow-sm border border-slate-200 p-5 border-l-4 border-l-emerald-500">
-                <p class="text-sm font-medium text-slate-500 uppercase tracking-wider">Ventas Netas Totales</p>
+                <p class="text-sm font-medium text-slate-500 uppercase tracking-wider">Ventas Totales</p>
                 <p class="text-2xl font-bold text-slate-800 mt-2" id="kpiVentasTotales">$0.00</p>
             </div>
             <div class="kpi-card bg-white rounded-xl shadow-sm border border-slate-200 p-5 border-l-4 border-l-blue-500">
@@ -413,12 +413,12 @@
         <section class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6 w-full">
             <div class="chart-card-animate bg-white rounded-xl shadow-sm border border-slate-200 p-5">
                 <h3 class="text-lg font-semibold text-slate-800 mb-1">Ventas por Familia de Producto</h3>
-                <p class="text-sm text-slate-500 mb-4">Distribución de las ventas netas acumuladas por familia de producto en el periodo seleccionado.</p>
+                <p class="text-sm text-slate-500 mb-4">Distribución de las ventas netas acumuladas por familia de producto.</p>
                 <div class="chart-container family-chart w-full"><canvas id="chartFamilias"></canvas></div>
             </div>
             <div class="chart-card-animate bg-white rounded-xl shadow-sm border border-slate-200 p-5">
                 <h3 class="text-lg font-semibold text-slate-800 mb-1">Ingresos por Método de Pago</h3>
-                <p class="text-sm text-slate-500 mb-4">Distribución de los ingresos de las ventas normales según el método de pago durante el periodo seleccionado. Cortesía, donación y degustación se analizan por separado mediante MERMA COMANDA.</p>
+                <p class="text-sm text-slate-500 mb-4">Distribución de los ingresos según el método de pago.</p>
                 <div class="chart-container family-chart w-full"><canvas id="chartMetodosPago"></canvas></div>
             </div>
         </section>
@@ -426,7 +426,7 @@
         <section class="space-y-6 mb-6 w-full">
             <div class="chart-card-animate bg-white rounded-xl shadow-sm border border-slate-200 p-5">
                 <h3 class="text-lg font-semibold text-slate-800 mb-1">Ventas por Sucursal</h3>
-                <p class="text-sm text-slate-500 mb-4">Monto total de ventas netas generado por cada sucursal en el periodo seleccionado.</p>
+                <p class="text-sm text-slate-500 mb-4">Monto total de ventas netas generado por cada sucursal.</p>
                 <div class="chart-container tall sucursal-compact"><canvas id="chartSucursales"></canvas></div>
             </div>
         </section>
@@ -435,14 +435,14 @@
         <section class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
             <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
                 <h3 class="text-lg font-semibold text-slate-800 mb-1">Ventas por Día</h3>
-                <p class="text-sm text-slate-500 mb-4">Evolución de las ventas netas acumuladas para cada día del periodo seleccionado.</p>
+                <p class="text-sm text-slate-500 mb-4">Evolución de las ventas por cada día del periodo seleccionado.</p>
                 <div class="chart-container"><canvas id="chartDias"></canvas></div>
             </div>
             <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-1">
                     <div>
                         <h3 class="text-lg font-semibold text-slate-800">Ingresos por Día de la Semana</h3>
-                        <p id="diaSemanaDescripcion" class="text-sm text-slate-500 mt-1">Suma de los ingresos por cada día de la semana en el periodo seleccionado.</p>
+                        <p id="diaSemanaDescripcion" class="text-sm text-slate-500 mt-1">Suma/promedio de los ingresos por cada día de la semana.</p>
                     </div>
                     <label class="flex items-center gap-2 text-sm font-medium text-slate-700 shrink-0">
                         Ver
@@ -456,7 +456,7 @@
             </div>
             <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
                 <h3 class="text-lg font-semibold text-slate-800 mb-1">Ventas por Hora del Día</h3>
-                <p class="text-sm text-slate-500 mb-4">Ventas netas acumuladas según la hora del día para identificar los horarios de mayor venta.</p>
+                <p class="text-sm text-slate-500 mb-4">Ingreso generado por hora del día.</p>
                 <div class="chart-container"><canvas id="chartHoras"></canvas></div>
             </div>
         </section>
@@ -464,8 +464,8 @@
         <!-- Call Center -->
         <section class="space-y-6 mb-6">
             <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
-                <h3 class="text-lg font-semibold text-slate-800 mb-1">Pedidos Call Center por Sucursal (Cantidad)</h3>
-                <p class="text-sm text-slate-500 mb-4">Cantidad de pedidos de Call Center registrados por sucursal en el periodo seleccionado.</p>
+                <h3 class="text-lg font-semibold text-slate-800 mb-1">Pedidos Call Center por Sucursal</h3>
+                <p class="text-sm text-slate-500 mb-4">Cantidad de pedidos de Call Center registrados por sucursal.</p>
                 <div class="chart-container tall sucursal-compact"><canvas id="chartCallCenter"></canvas></div>
             </div>
             <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 overflow-hidden flex flex-col lg:w-1/2">
@@ -492,12 +492,12 @@
         <section class="space-y-6 mb-6">
             <div class="chart-card-animate bg-white rounded-xl shadow-sm border border-slate-200 p-5">
                 <h3 class="text-lg font-semibold text-slate-800 mb-1">Tickets por Sucursal</h3>
-                <p class="text-sm text-slate-500 mb-4">Número de tickets únicos registrados en cada sucursal durante el periodo seleccionado.</p>
+                <p class="text-sm text-slate-500 mb-4">Número de tickets registrados en cada sucursal.</p>
                 <div class="chart-container tall sucursal-compact"><canvas id="chartTicketsSucursal"></canvas></div>
             </div>
             <div class="chart-card-animate bg-white rounded-xl shadow-sm border border-slate-200 p-5">
                 <h3 class="text-lg font-semibold text-slate-800 mb-1">Ticket Promedio por Sucursal</h3>
-                <p class="text-sm text-slate-500 mb-4">Venta promedio por ticket en cada sucursal durante el periodo seleccionado.</p>
+                <p class="text-sm text-slate-500 mb-4">Venta promedio por ticket en cada sucursal.</p>
                 <div class="chart-container tall sucursal-compact"><canvas id="chartTicketPromSucursal"></canvas></div>
             </div>
         </section>
@@ -520,8 +520,8 @@
 
         <section class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
             <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 overflow-hidden">
-                <h3 id="tituloUnidadesProductos" class="text-lg font-semibold text-slate-800 mb-1">Unidades Vendidas por Producto (Top 10)</h3>
-                <p class="text-sm text-slate-500 mb-4">Productos con mayor cantidad de unidades vendidas en el periodo seleccionado.</p>
+                <h3 id="tituloUnidadesProductos" class="text-lg font-semibold text-slate-800 mb-1">Top 10 - Unidades Vendidas por Producto</h3>
+                <p class="text-sm text-slate-500 mb-4">Productos con mayor cantidad de unidades vendidas.</p>
                 <div class="overflow-x-auto overflow-y-auto max-h-[420px]">
                     <table class="w-full text-sm text-left text-slate-600">
                         <thead class="text-xs text-slate-700 uppercase bg-slate-100 sticky top-0 z-10">
@@ -538,8 +538,8 @@
             </div>
             
             <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
-                <h3 id="tituloTopProductos" class="text-lg font-semibold text-slate-800 mb-1">Top 10 Productos</h3>
-                <p class="text-sm text-slate-500 mb-4">Productos con mayor ingreso acumulado en el periodo seleccionado.</p>
+                <h3 id="tituloTopProductos" class="text-lg font-semibold text-slate-800 mb-1">Top 10 - Productos con Mayor Ingreso Generado</h3>
+                <p class="text-sm text-slate-500 mb-4">Productos con mayor ingreso acumulado.</p>
                 <div class="chart-container"><canvas id="chartProductos"></canvas></div>
             </div>
         </section>
@@ -548,7 +548,7 @@
         <section class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
             <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 overflow-hidden">
                 <h3 class="text-lg font-semibold text-slate-800 mb-1">Productos de Cortesía, Donación y Degustación</h3>
-                <p class="text-sm text-slate-500 mb-4">Productos registrados como <strong>MERMA COMANDA</strong> en la columna S, agrupados por producto y ordenados por unidades.</p>
+                <p class="text-sm text-slate-500 mb-4">Productos registrados como Cortesía, Donación y Degustación, agrupados por producto y ordenados por unidades.</p>
                 <div class="overflow-x-auto overflow-y-auto max-h-[420px]">
                     <table class="w-full text-sm text-left text-slate-600">
                         <thead class="text-xs text-slate-700 uppercase bg-slate-100 sticky top-0 z-10">
@@ -566,7 +566,7 @@
             </div>
             <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
                 <h3 class="text-lg font-semibold text-slate-800 mb-1">Importe de Cortesía, Donación y Degustación</h3>
-                <p class="text-sm text-slate-500 mb-4">Suma del importe de los productos registrados como <strong>MERMA COMANDA</strong> en el periodo seleccionado.</p>
+                <p class="text-sm text-slate-500 mb-4">Suma del importe de los productos registrados como Cortesía, Donación y Degustación.</p>
                 <div class="chart-container"><canvas id="chartMermaProductos"></canvas></div>
             </div>
         </section>
@@ -575,7 +575,7 @@
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
             <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 overflow-hidden flex flex-col">
                 <h3 class="text-lg font-semibold text-slate-800 mb-1">Ingresos por Promoción</h3>
-                <p class="text-sm text-slate-500 mb-4">Ingresos acumulados y cantidad de tickets asociados a cada promoción en el periodo seleccionado.</p>
+                <p class="text-sm text-slate-500 mb-4">Ingresos acumulados y cantidad de tickets asociados a cada promoción.</p>
                 <div class="overflow-y-auto max-h-[420px]">
                     <table class="w-full text-sm text-left text-slate-600">
                         <thead class="text-xs text-slate-700 uppercase bg-slate-100 sticky top-0 z-10">
@@ -587,8 +587,8 @@
                 </div>
             </div>
             <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 overflow-hidden flex flex-col">
-                <h3 class="text-lg font-semibold text-slate-800 mb-1">Ingresos y Ticket Promedio por Vendedor</h3>
-                <p class="text-sm text-slate-500 mb-4">Ingresos, tickets y ticket promedio generados por cada vendedor en el periodo seleccionado.</p>
+                <h3 class="text-lg font-semibold text-slate-800 mb-1">Ingresos por Vendedor</h3>
+                <p class="text-sm text-slate-500 mb-4">Ingresos, tickets y ticket promedio generados por cada vendedor.</p>
                 <div class="overflow-y-auto max-h-[420px]">
                     <table class="w-full text-sm text-left text-slate-600">
                         <thead class="text-xs text-slate-700 uppercase bg-slate-100 sticky top-0 z-10">
@@ -605,12 +605,12 @@
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
             <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 overflow-y-auto max-h-[400px]">
                 <h3 class="text-lg font-semibold text-slate-800 mb-1">Top Clientes</h3>
-                <p class="text-sm text-slate-500 mb-4">Clientes con mayor monto de compra acumulado en el periodo seleccionado.</p>
+                <p class="text-sm text-slate-500 mb-4">Clientes con mayor monto de compra acumulado.</p>
                 <ul id="listClientesNormales" class="divide-y divide-slate-100"></ul>
             </div>
             <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 overflow-y-auto max-h-[400px]">
                 <h3 class="text-lg font-semibold text-slate-800 mb-1">Top Supervisores</h3>
-                <p class="text-sm text-slate-500 mb-4">Ventas netas acumuladas por supervisor en el periodo seleccionado.</p>
+                <p class="text-sm text-slate-500 mb-4">Ventas netas acumuladas por zona.</p>
                 <ul id="listSupervisores" class="divide-y divide-slate-100"></ul>
             </div>
         </div>
