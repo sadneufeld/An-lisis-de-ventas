@@ -170,12 +170,31 @@
         @keyframes dotBounce { 0%,80%,100% { transform: translateY(0); opacity:.45; } 40% { transform: translateY(-6px); opacity:1; } }
         @keyframes loadingSweep { 0% { transform: translateX(-120%); } 55%,100% { transform: translateX(250%); } }
         @keyframes contentLift { from { opacity:.5; transform: translateY(8px); } to { opacity:1; transform: translateY(0); } }
+
+        /* ===== Easter egg ===== */
+        .easter-egg-overlay { position: fixed; inset: 0; z-index: 300; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(15,23,42,.45); backdrop-filter: blur(4px); opacity: 0; pointer-events: none; transition: opacity .28s ease; }
+        .easter-egg-overlay.show { opacity: 1; pointer-events: auto; }
+        .easter-egg-card { width: min(420px,100%); background: rgba(255,255,255,.98); border: 1px solid #e2e8f0; border-radius: 22px; box-shadow: 0 28px 80px rgba(15,23,42,.24); padding: 28px; text-align: center; transform: translateY(10px) scale(.98); transition: transform .3s cubic-bezier(.22,1,.36,1); }
+        .easter-egg-overlay.show .easter-egg-card { transform: translateY(0) scale(1); }
+        .easter-egg-icon { width: 64px; height: 64px; margin: 0 auto 14px; display: grid; place-items: center; border-radius: 18px; background: linear-gradient(135deg,#eef2ff,#f5f3ff); font-size: 30px; }
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
         }
     </style>
 </head>
 <body class="text-slate-800">
+
+    <div id="easterEggOverlay" class="easter-egg-overlay" aria-hidden="true">
+        <div class="easter-egg-card" role="dialog" aria-modal="true" aria-labelledby="easterEggTitle">
+            <div class="easter-egg-icon" aria-hidden="true">✨</div>
+            <div class="text-xs font-semibold uppercase tracking-[0.18em] text-indigo-600 mb-2">Pequeña sorpresa</div>
+            <h2 id="easterEggTitle" class="text-xl font-bold text-slate-900">Encontraste mi pequeña firma.</h2>
+            <p class="text-sm text-slate-500 mt-3">Hecho con café, datos y ganas de que esto quedara bien.</p>
+            <p class="text-sm font-semibold text-slate-700 mt-4">— Angelito</p>
+            <button type="button" id="closeEasterEgg" class="mt-6 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition-colors">Cerrar</button>
+        </div>
+    </div>
+
     <div id="dataLoadingOverlay" class="data-loading-overlay" aria-hidden="true">
         <div class="loading-card" role="status" aria-live="polite">
             <div class="loading-orbit" aria-hidden="true">
@@ -620,6 +639,49 @@
     <script>
         // Escapa texto antes de insertarlo en HTML para evitar que nombres de
         // productos, promociones o vendedores rompan el marcado.
+
+        // ===== Easter egg: 5 clics en el título =====
+        const dashboardTitle = document.querySelector('h1');
+        const easterEggOverlay = document.getElementById('easterEggOverlay');
+        const closeEasterEgg = document.getElementById('closeEasterEgg');
+        let easterEggClicks = 0;
+        let easterEggResetTimer = null;
+
+        function mostrarEasterEgg() {
+            if (!easterEggOverlay) return;
+            easterEggOverlay.classList.add('show');
+            easterEggOverlay.setAttribute('aria-hidden', 'false');
+            setTimeout(() => closeEasterEgg?.focus(), 50);
+        }
+
+        function cerrarEasterEgg() {
+            if (!easterEggOverlay) return;
+            easterEggOverlay.classList.remove('show');
+            easterEggOverlay.setAttribute('aria-hidden', 'true');
+        }
+
+        if (dashboardTitle) {
+            dashboardTitle.style.cursor = 'default';
+            dashboardTitle.addEventListener('click', () => {
+                easterEggClicks += 1;
+                clearTimeout(easterEggResetTimer);
+                if (easterEggClicks >= 5) {
+                    easterEggClicks = 0;
+                    mostrarEasterEgg();
+                } else {
+                    easterEggResetTimer = setTimeout(() => { easterEggClicks = 0; }, 1800);
+                }
+            });
+        }
+
+        closeEasterEgg?.addEventListener('click', cerrarEasterEgg);
+        easterEggOverlay?.addEventListener('click', (event) => {
+            if (event.target === easterEggOverlay) cerrarEasterEgg();
+        });
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') cerrarEasterEgg();
+        });
+
         function escapeHtml(value) {
             return String(value ?? '')
                 .replace(/&/g, '&amp;')
