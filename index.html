@@ -1,0 +1,2022 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard de Ventas - Conexión Drive</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+        .chart-container { position: relative; height: 500px; width: 100%; }
+        .chart-container.tall { height: 400px; }
+        .chart-container.family-chart { height: 300px; }
+        .branch-select { min-height: 120px; }
+        /* Filtros compactos */
+        .filter-scroll { max-height: none; overflow: visible; scrollbar-width: auto; }
+        .family-button-row { position: relative; }
+        .family-info-popover {
+            position: fixed;
+            z-index: 80;
+            width: min(380px, calc(100vw - 24px));
+            max-height: 360px;
+            overflow: hidden;
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 14px;
+            box-shadow: 0 18px 45px rgba(15, 23, 42, 0.16);
+        }
+        .family-info-popover .products-list { max-height: 250px; overflow-y: auto; }
+        .filter-card { background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%); }
+        .filter-section { border-top: 1px solid #e2e8f0; padding-top: 12px; }
+        .filter-status { font-size: 11px; color: #64748b; }
+        .compact-filter-btn { padding: 5px 9px !important; font-size: 12px !important; line-height: 1.2 !important; }
+        .spinner { border: 4px solid rgba(0,0,0,0.1); width: 36px; height: 36px; border-radius: 50%; border-left-color: #4f46e5; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* ===== Animaciones de interfaz ===== */
+        .advanced-filter-content {
+            display: grid;
+            grid-template-rows: 0fr;
+            opacity: 0;
+            transform: translateY(-6px);
+            transition: grid-template-rows .38s cubic-bezier(.22,1,.36,1), opacity .25s ease, transform .38s ease;
+        }
+        .advanced-filter-content > .advanced-filter-inner {
+            overflow: hidden;
+            min-height: 0;
+        }
+        .advanced-filter-content.open {
+            grid-template-rows: 1fr;
+            opacity: 1;
+            transform: translateY(0);
+        }
+        #advancedFiltersToggle .advanced-chevron {
+            transition: transform .35s cubic-bezier(.22,1,.36,1);
+        }
+        #advancedFiltersToggle[aria-expanded="true"] .advanced-chevron {
+            transform: rotate(180deg);
+        }
+        #advancedFiltersToggle .advanced-settings-icon {
+            transition: transform .45s ease;
+        }
+        #advancedFiltersToggle[aria-expanded="true"] .advanced-settings-icon {
+            transform: rotate(45deg);
+        }
+
+        .data-loading-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 200;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            background: rgba(15, 23, 42, .50);
+            backdrop-filter: blur(5px);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .28s ease;
+        }
+        .data-loading-overlay.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .loading-card {
+            width: min(520px, 100%);
+            background: rgba(255,255,255,.98);
+            border: 1px solid rgba(226,232,240,.9);
+            border-radius: 24px;
+            box-shadow: 0 28px 80px rgba(15,23,42,.24);
+            padding: 30px;
+            text-align: center;
+        }
+        .loading-orbit {
+            position: relative;
+            width: 104px;
+            height: 104px;
+            margin: 0 auto 18px;
+        }
+        .loading-orbit::before,
+        .loading-orbit::after {
+            content: "";
+            position: absolute;
+            inset: 6px;
+            border: 3px solid rgba(99,102,241,.13);
+            border-top-color: #6366f1;
+            border-right-color: #8b5cf6;
+            border-radius: 50%;
+            animation: orbitSpin 1.7s linear infinite;
+        }
+        .loading-orbit::after {
+            inset: 18px;
+            border-width: 2px;
+            border-top-color: #10b981;
+            border-right-color: transparent;
+            animation-duration: 1.1s;
+            animation-direction: reverse;
+        }
+        .loading-orbit-center {
+            position: absolute;
+            inset: 30px;
+            display: grid;
+            place-items: center;
+            border-radius: 50%;
+            background: linear-gradient(135deg,#eef2ff,#f5f3ff);
+            font-size: 28px;
+            animation: loadingPulse 1.5s ease-in-out infinite;
+        }
+        .loading-dots span {
+            display: inline-block;
+            width: 7px;
+            height: 7px;
+            margin: 0 3px;
+            border-radius: 50%;
+            background: #6366f1;
+            animation: dotBounce 1.1s infinite ease-in-out;
+        }
+        .loading-dots span:nth-child(2) { animation-delay: .15s; }
+        .loading-dots span:nth-child(3) { animation-delay: .3s; }
+        .loading-progress {
+            position: relative;
+            height: 8px;
+            overflow: hidden;
+            border-radius: 999px;
+            background: #e2e8f0;
+        }
+        .loading-progress::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            width: 42%;
+            border-radius: inherit;
+            background: linear-gradient(90deg,#6366f1,#8b5cf6,#10b981);
+            animation: loadingSweep 1.5s ease-in-out infinite;
+        }
+        .loading-stage {
+            min-height: 24px;
+            transition: opacity .2s ease, transform .2s ease;
+        }
+        .loading-stage.swap {
+            opacity: 0;
+            transform: translateY(5px);
+        }
+        .chart-card-animate,
+        .kpi-animate {
+            animation: contentLift .42s cubic-bezier(.22,1,.36,1);
+        }
+        @keyframes orbitSpin { to { transform: rotate(360deg); } }
+        @keyframes loadingPulse { 0%,100% { transform: scale(.96); } 50% { transform: scale(1.05); } }
+        @keyframes dotBounce { 0%,80%,100% { transform: translateY(0); opacity:.45; } 40% { transform: translateY(-6px); opacity:1; } }
+        @keyframes loadingSweep { 0% { transform: translateX(-120%); } 55%,100% { transform: translateX(250%); } }
+        @keyframes contentLift { from { opacity:.5; transform: translateY(8px); } to { opacity:1; transform: translateY(0); } }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
+        }
+    </style>
+</head>
+<body class="text-slate-800">
+    <div id="dataLoadingOverlay" class="data-loading-overlay" aria-hidden="true">
+        <div class="loading-card" role="status" aria-live="polite">
+            <div class="loading-orbit" aria-hidden="true">
+                <div class="loading-orbit-center">🍰</div>
+            </div>
+            <div class="text-xs font-semibold uppercase tracking-[0.18em] text-indigo-600 mb-2">Preparando tu reporte</div>
+            <h2 class="text-xl font-bold text-slate-900">Estamos trayendo tus ventas</h2>
+            <div id="loadingStage" class="loading-stage text-sm text-slate-500 mt-2">Conectando con la base de datos...</div>
+            <div class="mt-5 loading-progress" aria-hidden="true"></div>
+            <div class="mt-4 flex items-center justify-center gap-2 text-xs text-slate-400">
+                <span>Tiempo transcurrido:</span>
+                <span id="loadingElapsed" class="font-semibold text-slate-600 tabular-nums">00:00</span>
+                <span class="loading-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+            </div>
+            <p class="text-xs text-slate-400 mt-4">Puede tardar un poco porque estamos procesando un archivo grande. No cierres esta ventana.</p>
+        </div>
+    </div>
+
+
+    <div class="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
+        <!-- Encabezado y Conexión -->
+        <div class="filter-card bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 mb-5">
+            <h1 class="text-xl sm:text-2xl font-bold text-slate-900 mb-1">Análisis de Ventas</h1>
+            <p class="text-xs sm:text-sm text-slate-500 mb-4">Usa los filtros para enfocar el análisis.</p>
+            
+            <div class="space-y-5">
+                <!-- Supervisores arriba, ocupando todo el ancho -->
+                <div class="w-full">
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-2">
+                        <label class="block text-sm font-medium text-slate-700">👥 Supervisores</label>
+                        <span class="text-xs text-slate-400">Haz clic para seleccionar/deseleccionar sus sucursales.</span>
+                    </div>
+                    <div id="supervisorButtons" class="flex flex-wrap gap-1.5 min-h-[36px]">
+                        <span class="text-xs text-slate-400">Carga los datos para ver los supervisores.</span>
+                    </div>
+                </div>
+
+                <!-- Sucursales: selector compacto con scroll -->
+                <div class="w-full">
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-2">
+                        <label class="block text-sm font-medium text-slate-700">🏪 Sucursales</label>
+                        <div class="flex gap-2">
+                            <button type="button" onclick="seleccionarTodasSucursales()" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-md border border-slate-200">Todas</button>
+                            <button type="button" onclick="limpiarSucursales()" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-md border border-slate-200">Limpiar</button>
+                        </div>
+                    </div>
+                    <div id="branchButtons" class="filter-scroll flex flex-wrap content-start gap-1.5 p-2 border border-slate-200 rounded-lg bg-slate-50 min-h-[48px]">
+                        <span class="text-xs text-slate-400 p-2">Carga los datos para ver las sucursales.</span>
+                    </div>
+                    <p id="branchFilterStatus" class="hidden"> </p>
+                </div>
+
+                <!-- Mes -->
+                <div class="w-full max-w-sm">
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Mes de Análisis</label>
+                    <select id="monthSelector" class="w-full border-slate-300 rounded-md shadow-sm py-2 px-3 focus:ring-indigo-500 focus:border-indigo-500 border">
+                        <option value="Enero">Enero</option>
+                        <option value="Febrero">Febrero</option>
+                        <option value="Marzo">Marzo</option>
+                        <option value="Abril">Abril</option>
+                        <option value="Mayo">Mayo</option>
+                        <option value="Junio">Junio</option>
+                        <option value="Julio">Julio</option>
+                        <option value="Agosto">Agosto</option>
+                        <option value="Septiembre">Septiembre</option>
+                        <option value="Octubre">Octubre</option>
+                        <option value="Noviembre">Noviembre</option>
+                        <option value="Diciembre">Diciembre</option>
+                    </select>
+                </div>
+
+                <!-- Botón de carga abajo de los filtros -->
+                <div class="w-full flex flex-col sm:flex-row sm:items-center gap-3 pt-1">
+                    <button id="fetchBtn" class="bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2 px-6 rounded-md transition-colors flex justify-center items-center h-10 w-full sm:w-auto">
+                        <span id="btnText">Cargar Datos de Drive</span>
+                        <div id="loadingSpinner" class="spinner hidden" style="width: 20px; height: 20px; border-width: 2px; margin-left: 10px;"></div>
+                    </button>
+                    <span id="statusMessage" class="text-sm font-medium text-slate-500 hidden">Obteniendo datos...</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filtros secundarios colapsables -->
+        <section id="advancedFilters" class="bg-white rounded-xl shadow-sm border border-slate-200 mb-5 overflow-hidden">
+            <button type="button" id="advancedFiltersToggle" aria-expanded="false" aria-controls="advancedFiltersContent"
+                    class="w-full cursor-pointer px-4 py-3 flex items-center justify-between gap-3 hover:bg-slate-50 transition-colors text-left">
+                <div class="flex items-center gap-3">
+                    <span class="advanced-settings-icon w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center text-sm">⚙️</span>
+                    <div>
+                        <h2 class="text-sm font-semibold text-slate-800">Filtros avanzados</h2>
+                        <p class="text-xs text-slate-500">Fechas, familias y producto específico</p>
+                    </div>
+                </div>
+                <span class="flex items-center gap-2 text-xs font-medium text-slate-500">
+                    <span id="advancedFiltersLabel">Mostrar</span>
+                    <span class="advanced-chevron text-base leading-none">⌄</span>
+                </span>
+            </button>
+            <div id="advancedFiltersContent" class="advanced-filter-content" aria-hidden="true">
+                <div class="advanced-filter-inner p-3 sm:p-4 bg-slate-50/50 space-y-3">
+                    <!-- Filtro de rango de fechas -->
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 mb-5">
+                        <div class="flex flex-col xl:flex-row xl:items-end gap-4">
+                            <div class="flex-1">
+                                <div class="flex items-center gap-2 mb-1">
+                                    <span class="text-lg">📅</span>
+                                    <h2 class="text-sm font-semibold text-slate-800">Rango de fechas</h2>
+                                </div>
+                                <p class="text-xs text-slate-500 mb-2">Elige el periodo que quieres analizar dentro del mes seleccionado.</p>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-xl">
+                                    <div>
+                                        <label for="fechaInicio" class="block text-xs font-medium text-slate-600 mb-1">Desde</label>
+                                        <input id="fechaInicio" type="date" class="w-full border border-slate-300 rounded-lg shadow-sm py-2 px-3 focus:ring-indigo-500 focus:border-indigo-500">
+                                    </div>
+                                    <div>
+                                        <label for="fechaFin" class="block text-xs font-medium text-slate-600 mb-1">Hasta</label>
+                                        <input id="fechaFin" type="date" class="w-full border border-slate-300 rounded-lg shadow-sm py-2 px-3 focus:ring-indigo-500 focus:border-indigo-500">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="flex flex-wrap gap-2">
+                                <button type="button" id="btnTodoElMes" class="px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 text-sm font-medium">Todo el mes</button>
+
+                            </div>
+                        </div>
+                        <p id="dateFilterStatus" class="filter-status mt-2">Carga los datos para habilitar el rango.</p>
+                    </div>
+
+                    <!-- Filtros de productos -->
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 mb-5">
+                        <div class="flex flex-col gap-3">
+                            <div>
+                                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-2">
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-lg">🏷️</span>
+                                        <h2 class="text-sm font-semibold text-slate-800">Familias de productos</h2>
+                                    </div>
+                                    <div class="flex gap-2">
+                                        <button type="button" id="btnTodasFamilias" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-md border border-slate-200">Todas</button>
+                                        <button type="button" id="btnLimpiarFamilias" class="text-xs bg-white hover:bg-rose-50 text-slate-700 hover:text-rose-700 px-3 py-1.5 rounded-md border border-slate-300">Limpiar</button>
+
+                                    </div>
+                                </div>
+                                <div id="familyButtons" class="family-button-row flex flex-wrap content-start gap-1.5 p-2 border border-slate-200 rounded-lg bg-slate-50 min-h-[46px]">
+                                    <span class="text-xs text-slate-400 p-2">Carga los datos para ver las familias.</span>
+                                </div>
+                                <p id="familyFilterStatus" class="filter-status mt-1">Carga los datos para habilitar el filtro de familias.</p>
+                            </div>
+                            <div>
+                                <label for="productSearch" class="block text-sm font-semibold text-slate-800 mb-2">🔎 Buscar producto específico</label>
+                                <div class="flex flex-col md:flex-row gap-2">
+                                    <div class="relative flex-1">
+                                        <input id="productSearch" type="text" autocomplete="off" placeholder="Escribe el nombre o descripción del producto..." class="w-full border border-slate-300 rounded-lg shadow-sm py-2.5 px-3 pr-10 focus:ring-indigo-500 focus:border-indigo-500">
+                                        <button type="button" id="btnClearProductSearch" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-lg" title="Limpiar búsqueda">×</button>
+                                    </div>
+                                    <button type="button" id="btnClearSelectedProducts" class="shrink-0 px-4 py-2.5 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 text-sm font-medium transition-colors">
+                                        Quitar todas las selecciones
+                                    </button>
+                                </div>
+                                <div id="productSuggestions" class="hidden mt-2 max-h-60 overflow-y-auto border border-slate-200 rounded-lg bg-white shadow-sm"></div>
+                                <div id="selectedProductChips" class="flex flex-wrap gap-2 mt-2"></div>
+                                <p id="productFilterStatus" class="filter-status mt-1">Sin productos específicos seleccionados.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Filtro de métodos de pago -->
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 mb-5">
+                        <div class="flex flex-col gap-3">
+                            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                                <div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-lg">💳</span>
+                                        <h2 class="text-sm font-semibold text-slate-800">Métodos de pago</h2>
+                                    </div>
+                                    <p class="text-xs text-slate-500 mt-1">Filtra las ventas por método de pago. La opción de cortesía, donación y degustación se excluye porque se analiza mediante MERMA COMANDA.</p>
+                                </div>
+                                <div class="flex gap-2">
+                                    <button type="button" id="btnTodosMetodosPago" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-md border border-slate-200">Todos</button>
+                                    <button type="button" id="btnLimpiarMetodosPago" class="text-xs bg-white hover:bg-rose-50 text-slate-700 hover:text-rose-700 px-3 py-1.5 rounded-md border border-slate-300">Limpiar</button>
+                                </div>
+                            </div>
+                            <div id="paymentButtons" class="flex flex-wrap content-start gap-1.5 p-2 border border-slate-200 rounded-lg bg-slate-50 min-h-[46px]">
+                                <span class="text-xs text-slate-400 p-2">Carga los datos para ver los métodos de pago.</span>
+                            </div>
+                            <p id="paymentFilterStatus" class="filter-status mt-1">Carga los datos para habilitar el filtro de métodos de pago.</p>
+                        </div>
+                    </div>
+
+                    <!-- Exclusión de picos para ticket promedio -->
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 mb-5">
+                        <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+                            <div class="flex-1">
+                                <div class="flex items-center gap-2 mb-1">
+                                    <span class="text-lg">📊</span>
+                                    <h2 class="text-sm font-semibold text-slate-800">Excluir picos del ticket promedio</h2>
+                                </div>
+                                <p class="text-xs text-slate-500 mb-2">Indica cuántos tickets más altos y más bajos quieres excluir del cálculo del ticket promedio. Los conteos de tickets no se modifican.</p>
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <label for="ticketsExcluirPromedio" class="text-sm font-medium text-slate-700">Excluir</label>
+                                <input id="ticketsExcluirPromedio" type="number" min="0" step="1" value="0" class="w-24 border border-slate-300 rounded-lg shadow-sm py-2 px-3 text-center focus:ring-indigo-500 focus:border-indigo-500">
+                                <span class="text-sm text-slate-600">más altos y bajos</span>
+                                <button type="button" id="btnAplicarExclusionPromedio" class="text-xs bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-2 rounded-md border border-indigo-600">Aplicar</button>
+                                <button type="button" id="btnLimpiarExclusionPromedio" class="text-xs bg-white hover:bg-rose-50 text-slate-700 hover:text-rose-700 px-3 py-2 rounded-md border border-slate-300">Limpiar</button>
+                            </div>
+                        </div>
+                        <p id="ticketExclusionStatus" class="filter-status mt-2">Sin exclusiones: se consideran todos los tickets para el promedio.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Indicadores Clave (KPIs) -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            <div class="kpi-card bg-white rounded-xl shadow-sm border border-slate-200 p-5 border-l-4 border-l-emerald-500">
+                <p class="text-sm font-medium text-slate-500 uppercase tracking-wider">Ventas Netas Totales</p>
+                <p class="text-2xl font-bold text-slate-800 mt-2" id="kpiVentasTotales">$0.00</p>
+            </div>
+            <div class="kpi-card bg-white rounded-xl shadow-sm border border-slate-200 p-5 border-l-4 border-l-blue-500">
+                <p class="text-sm font-medium text-slate-500 uppercase tracking-wider">Total de Tickets</p>
+                <p class="text-2xl font-bold text-slate-800 mt-2" id="kpiTickets">0</p>
+            </div>
+            <div class="kpi-card bg-white rounded-xl shadow-sm border border-slate-200 p-5 border-l-4 border-l-amber-500">
+                <p class="text-sm font-medium text-slate-500 uppercase tracking-wider">Pedidos Call Center</p>
+                <p class="text-2xl font-bold text-slate-800 mt-2" id="kpiCallCenter">0</p>
+            </div>
+            <div class="kpi-card bg-white rounded-xl shadow-sm border border-slate-200 p-5 border-l-4 border-l-purple-500">
+                <p class="text-sm font-medium text-slate-500 uppercase tracking-wider">Ticket Promedio</p>
+                <p class="text-2xl font-bold text-slate-800 mt-2" id="kpiPromedio">$0.00</p>
+            </div>
+        </div>
+
+        <!-- Resumen visual: primero contexto general, después detalle -->
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6 w-full">
+            <div class="chart-card-animate bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+                <h3 class="text-lg font-semibold text-slate-800 mb-1">Ventas por Familia de Producto</h3>
+                <p class="text-sm text-slate-500 mb-4">Distribución de las ventas netas acumuladas por familia de producto en el periodo seleccionado.</p>
+                <div class="chart-container family-chart w-full"><canvas id="chartFamilias"></canvas></div>
+            </div>
+            <div class="chart-card-animate bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+                <h3 class="text-lg font-semibold text-slate-800 mb-1">Ingresos por Método de Pago</h3>
+                <p class="text-sm text-slate-500 mb-4">Distribución de los ingresos de las ventas normales según el método de pago durante el periodo seleccionado. Cortesía, donación y degustación se analizan por separado mediante MERMA COMANDA.</p>
+                <div class="chart-container family-chart w-full"><canvas id="chartMetodosPago"></canvas></div>
+            </div>
+        </section>
+
+        <section class="space-y-6 mb-6 w-full">
+            <div class="chart-card-animate bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+                <h3 class="text-lg font-semibold text-slate-800 mb-1">Ventas por Sucursal</h3>
+                <p class="text-sm text-slate-500 mb-4">Monto total de ventas netas generado por cada sucursal en el periodo seleccionado.</p>
+                <div class="chart-container tall sucursal-compact"><canvas id="chartSucursales"></canvas></div>
+            </div>
+        </section>
+
+        <!-- Evolución temporal -->
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+                <h3 class="text-lg font-semibold text-slate-800 mb-1">Ventas por Día</h3>
+                <p class="text-sm text-slate-500 mb-4">Evolución de las ventas netas acumuladas para cada día del periodo seleccionado.</p>
+                <div class="chart-container"><canvas id="chartDias"></canvas></div>
+            </div>
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-1">
+                    <div>
+                        <h3 class="text-lg font-semibold text-slate-800">Ingresos por Día de la Semana</h3>
+                        <p id="diaSemanaDescripcion" class="text-sm text-slate-500 mt-1">Suma de los ingresos por cada día de la semana en el periodo seleccionado.</p>
+                    </div>
+                    <label class="flex items-center gap-2 text-sm font-medium text-slate-700 shrink-0">
+                        Ver
+                        <select id="diaSemanaModo" class="border border-slate-300 rounded-lg shadow-sm py-2 px-3 bg-white focus:ring-indigo-500 focus:border-indigo-500">
+                            <option value="total">Total</option>
+                            <option value="promedio">Promedio</option>
+                        </select>
+                    </label>
+                </div>
+                <div class="chart-container"><canvas id="chartDiasSemana"></canvas></div>
+            </div>
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+                <h3 class="text-lg font-semibold text-slate-800 mb-1">Ventas por Hora del Día</h3>
+                <p class="text-sm text-slate-500 mb-4">Ventas netas acumuladas según la hora del día para identificar los horarios de mayor venta.</p>
+                <div class="chart-container"><canvas id="chartHoras"></canvas></div>
+            </div>
+        </section>
+
+        <!-- Call Center -->
+        <section class="space-y-6 mb-6">
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+                <h3 class="text-lg font-semibold text-slate-800 mb-1">Pedidos Call Center por Sucursal (Cantidad)</h3>
+                <p class="text-sm text-slate-500 mb-4">Cantidad de pedidos de Call Center registrados por sucursal en el periodo seleccionado.</p>
+                <div class="chart-container tall sucursal-compact"><canvas id="chartCallCenter"></canvas></div>
+            </div>
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 overflow-hidden flex flex-col lg:w-1/2">
+                <h3 class="text-lg font-semibold text-slate-800 mb-1">Ingresos Call Center por Sucursal</h3>
+                <p class="text-sm text-slate-500 mb-4">Resumen de pedidos, ingresos y ticket promedio de Call Center por sucursal.</p>
+                <div class="overflow-y-auto max-h-[420px]">
+                    <table class="w-full text-sm text-left text-slate-600">
+                        <thead class="text-xs text-slate-700 uppercase bg-slate-100 sticky top-0 z-10">
+                            <tr>
+                                <th scope="col" class="py-3 px-3">Tienda</th>
+                                <th scope="col" class="py-3 px-3 text-center">Pedidos</th>
+                                <th scope="col" class="py-3 px-3 text-right">Ingreso ($)</th>
+                                <th scope="col" class="py-3 px-3 text-right">Ticket Prom.</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tablaCallCenterBody" class="divide-y divide-slate-100"></tbody>
+                        <tfoot id="tablaCallCenterFoot" class="sticky bottom-0 bg-slate-100 border-t-2 border-slate-300 font-bold text-slate-800 z-10"></tfoot>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Indicadores por sucursal -->
+        <section class="space-y-6 mb-6">
+            <div class="chart-card-animate bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+                <h3 class="text-lg font-semibold text-slate-800 mb-1">Tickets por Sucursal</h3>
+                <p class="text-sm text-slate-500 mb-4">Número de tickets únicos registrados en cada sucursal durante el periodo seleccionado.</p>
+                <div class="chart-container tall sucursal-compact"><canvas id="chartTicketsSucursal"></canvas></div>
+            </div>
+            <div class="chart-card-animate bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+                <h3 class="text-lg font-semibold text-slate-800 mb-1">Ticket Promedio por Sucursal</h3>
+                <p class="text-sm text-slate-500 mb-4">Venta promedio por ticket en cada sucursal durante el periodo seleccionado.</p>
+                <div class="chart-container tall sucursal-compact"><canvas id="chartTicketPromSucursal"></canvas></div>
+            </div>
+        </section>
+
+        <!-- Unidades vendidas y ranking de productos -->
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 mb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+                <h3 class="text-sm font-semibold text-slate-800">Rango de productos</h3>
+                <p class="text-xs text-slate-500">Elige cuántos productos quieres mostrar en el ranking.</p>
+            </div>
+            <label class="flex items-center gap-2 text-sm font-medium text-slate-700">
+                Mostrar Top
+                <select id="topProductosSelector" class="border border-slate-300 rounded-lg shadow-sm py-2 px-3 bg-white focus:ring-indigo-500 focus:border-indigo-500">
+                    <option value="10">10</option>
+                    <option value="15">15</option>
+                    <option value="20">20</option>
+                </select>
+            </label>
+        </div>
+
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 overflow-hidden">
+                <h3 id="tituloUnidadesProductos" class="text-lg font-semibold text-slate-800 mb-1">Unidades Vendidas por Producto (Top 10)</h3>
+                <p class="text-sm text-slate-500 mb-4">Productos con mayor cantidad de unidades vendidas en el periodo seleccionado.</p>
+                <div class="overflow-x-auto overflow-y-auto max-h-[420px]">
+                    <table class="w-full text-sm text-left text-slate-600">
+                        <thead class="text-xs text-slate-700 uppercase bg-slate-100 sticky top-0 z-10">
+                            <tr>
+                                <th class="py-3 px-3 w-16 text-center">#</th>
+                                <th class="py-3 px-3">Producto</th>
+                                <th class="py-3 px-3 text-right">Unidades</th>
+                                <th class="py-3 px-3 text-right">Importe ($)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tablaUnidadesProductosBody" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+                <h3 id="tituloTopProductos" class="text-lg font-semibold text-slate-800 mb-1">Top 10 Productos</h3>
+                <p class="text-sm text-slate-500 mb-4">Productos con mayor ingreso acumulado en el periodo seleccionado.</p>
+                <div class="chart-container"><canvas id="chartProductos"></canvas></div>
+            </div>
+        </section>
+
+        <!-- Cortesías, donaciones y degustaciones -->
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 overflow-hidden">
+                <h3 class="text-lg font-semibold text-slate-800 mb-1">Productos de Cortesía, Donación y Degustación</h3>
+                <p class="text-sm text-slate-500 mb-4">Productos registrados como <strong>MERMA COMANDA</strong> en la columna S, agrupados por producto y ordenados por unidades.</p>
+                <div class="overflow-x-auto overflow-y-auto max-h-[420px]">
+                    <table class="w-full text-sm text-left text-slate-600">
+                        <thead class="text-xs text-slate-700 uppercase bg-slate-100 sticky top-0 z-10">
+                            <tr>
+                                <th class="py-3 px-3 w-16 text-center">#</th>
+                                <th class="py-3 px-3">Producto</th>
+                                <th class="py-3 px-3 text-right">Unidades</th>
+                                <th class="py-3 px-3 text-right">Importe ($)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tablaMermaProductosBody" class="divide-y divide-slate-100"></tbody>
+                        <tfoot id="tablaMermaProductosFoot" class="sticky bottom-0 bg-slate-100 border-t-2 border-slate-300 font-bold text-slate-800"></tfoot>
+                    </table>
+                </div>
+            </div>
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+                <h3 class="text-lg font-semibold text-slate-800 mb-1">Importe de Cortesía, Donación y Degustación</h3>
+                <p class="text-sm text-slate-500 mb-4">Suma del importe de los productos registrados como <strong>MERMA COMANDA</strong> en el periodo seleccionado.</p>
+                <div class="chart-container"><canvas id="chartMermaProductos"></canvas></div>
+            </div>
+        </section>
+
+        <!-- Tablas de promociones y vendedores -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 overflow-hidden flex flex-col">
+                <h3 class="text-lg font-semibold text-slate-800 mb-1">Ingresos por Promoción</h3>
+                <p class="text-sm text-slate-500 mb-4">Ingresos acumulados y cantidad de tickets asociados a cada promoción en el periodo seleccionado.</p>
+                <div class="overflow-y-auto max-h-[420px]">
+                    <table class="w-full text-sm text-left text-slate-600">
+                        <thead class="text-xs text-slate-700 uppercase bg-slate-100 sticky top-0 z-10">
+                            <tr><th class="py-3 px-3">Promoción</th><th class="py-3 px-3 text-center">Tickets</th><th class="py-3 px-3 text-right">Ingreso ($)</th></tr>
+                        </thead>
+                        <tbody id="tablaPromocionesBody" class="divide-y divide-slate-100"></tbody>
+                        <tfoot id="tablaPromocionesFoot" class="sticky bottom-0 bg-slate-100 border-t-2 border-slate-300 font-bold text-slate-800"></tfoot>
+                    </table>
+                </div>
+            </div>
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 overflow-hidden flex flex-col">
+                <h3 class="text-lg font-semibold text-slate-800 mb-1">Ingresos y Ticket Promedio por Vendedor</h3>
+                <p class="text-sm text-slate-500 mb-4">Ingresos, tickets y ticket promedio generados por cada vendedor en el periodo seleccionado.</p>
+                <div class="overflow-y-auto max-h-[420px]">
+                    <table class="w-full text-sm text-left text-slate-600">
+                        <thead class="text-xs text-slate-700 uppercase bg-slate-100 sticky top-0 z-10">
+                            <tr><th class="py-3 px-3">Vendedor</th><th class="py-3 px-3 text-center">Tickets</th><th class="py-3 px-3 text-right">Ingreso ($)</th><th class="py-3 px-3 text-right">Ticket Prom.</th></tr>
+                        </thead>
+                        <tbody id="tablaVendedoresBody" class="divide-y divide-slate-100"></tbody>
+                        <tfoot id="tablaVendedoresFoot" class="sticky bottom-0 bg-slate-100 border-t-2 border-slate-300 font-bold text-slate-800"></tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Top Tablas y Productos -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 overflow-y-auto max-h-[400px]">
+                <h3 class="text-lg font-semibold text-slate-800 mb-1">Top Clientes</h3>
+                <p class="text-sm text-slate-500 mb-4">Clientes con mayor monto de compra acumulado en el periodo seleccionado.</p>
+                <ul id="listClientesNormales" class="divide-y divide-slate-100"></ul>
+            </div>
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 overflow-y-auto max-h-[400px]">
+                <h3 class="text-lg font-semibold text-slate-800 mb-1">Top Supervisores</h3>
+                <p class="text-sm text-slate-500 mb-4">Ventas netas acumuladas por supervisor en el periodo seleccionado.</p>
+                <ul id="listSupervisores" class="divide-y divide-slate-100"></ul>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Escapa texto antes de insertarlo en HTML para evitar que nombres de
+        // productos, promociones o vendedores rompan el marcado.
+        function escapeHtml(value) {
+            return String(value ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/\'/g, '&#039;');
+        }
+        const urlsPorMes = {
+            "Enero": "https://script.google.com/macros/s/AKfycbwyMl4aARrvsBTB7MeRnxb7Z0FK09MY4L4PNFzbBJvzJ6i08JGa1sIGlVK3CQbQOSzh/exec",
+            "Febrero": "https://script.google.com/macros/s/AKfycbwpQur8UaL24keXCAPkLU_eoLy0mod1OrSxSLIjdORmbPRKJRt27u1Mu8RAG4xgCL0p/exec",
+            "Marzo": "https://script.google.com/macros/s/TU_ID_DE_MARZO/exec",
+            "Abril": "https://script.google.com/macros/s/TU_ID_DE_ABRIL/exec",
+            "Mayo": "https://script.google.com/macros/s/TU_ID_DE_MAYO/exec",
+            "Junio": "https://script.google.com/macros/s/TU_ID_DE_JUNIO/exec",
+            "Julio": "https://script.google.com/macros/s/TU_ID_DE_JULIO/exec",
+            "Agosto": "https://script.google.com/macros/s/AKfycbwKGrS-0lJfYlW8u4cdh5N3Z63PdDJ7gl4mx-AjMzCcz_ONkLkaZvo0du5kYNLo1RXdvw/exec",
+            "Septiembre": "https://script.google.com/macros/s/TU_ID_DE_SEPTIEMBRE/exec",
+            "Octubre": "https://script.google.com/macros/s/TU_ID_DE_OCTUBRE/exec",
+            "Noviembre": "https://script.google.com/macros/s/TU_ID_DE_NOVIEMBRE/exec",
+            "Diciembre": "https://script.google.com/macros/s/TU_ID_DE_DICIEMBRE/exec"
+
+        };
+
+        const sucursalesCatalogo = [
+            { mesa: "ATHZIRI", supervisor: "CITLA", cod: "016ACA", nom: "ACA", sucursal: "ACA AVILA CAMACHO" },
+            { mesa: "ATHZIRI", supervisor: "CITLA", cod: "013RCE", nom: "RCE", sucursal: "RCE REAL CENTER" },
+            { mesa: "ATHZIRI", supervisor: "CITLA", cod: "006SIS", nom: "SIS", sucursal: "SIS SAN ISIDRO" },
+            { mesa: "ATHZIRI", supervisor: "CITLA", cod: "022AME", nom: "AME", sucursal: "AME AMERICAS" },
+            { mesa: "ATHZIRI", supervisor: "CITLA", cod: "041CHA", nom: "CHA", sucursal: "CHA CHAPULTEPEC" },
+            { mesa: "ATHZIRI", supervisor: "CITLA", cod: "036FED", nom: "FED", sucursal: "FED FEDERALTA" },
+            { mesa: "ATHZIRI", supervisor: "CITLA", cod: "001LPA", nom: "LPA", sucursal: "LPA LA PAZ" },
+            { mesa: "ATHZIRI", supervisor: "CITLA", cod: "024OBL", nom: "OBL", sucursal: "OBL OBLATOS" },
+            { mesa: "ATHZIRI", supervisor: "CITLA", cod: "009POR", nom: "POR", sucursal: "POR PUNTO ORIENTE" },
+            { mesa: "ATHZIRI", supervisor: "CITLA", cod: "031REV", nom: "REV", sucursal: "REV REVOLUCION" },
+            { mesa: "ATHZIRI", supervisor: "CITLA", cod: "018TEC", nom: "TEC", sucursal: "TEC TECHNOLOGY" },
+            { mesa: "ANGEL", supervisor: "NORMA", cod: "003SLU", nom: "ASL", sucursal: "AMORIPAX SANTA LUCIA" },
+            { mesa: "ANGEL", supervisor: "NORMA", cod: "017TES", nom: "TES", sucursal: "TES TESISTAN" },
+            { mesa: "ANGEL", supervisor: "NORMA", cod: "045SLU", nom: "SLU", sucursal: "SLU SANTA LUCIA" },
+            { mesa: "ANGEL", supervisor: "ALTAIRA", cod: "033ALC", nom: "ALC", sucursal: "ALC ALCALDE" },
+            { mesa: "ANGEL", supervisor: "ALTAIRA", cod: "004COL", nom: "COL", sucursal: "COL COLON" },
+            { mesa: "ANGEL", supervisor: "NORMA", cod: "040EIG", nom: "EIG", sucursal: "EIG EXPENDIO INGLATERRA" },
+            { mesa: "ANGEL", supervisor: "NORMA", cod: "039ETE", nom: "ETE", sucursal: "ETE EXPENDIO TEPEYAC" },
+            { mesa: "ANGEL", supervisor: "NORMA", cod: "034GCO", nom: "GCO", sucursal: "GCO GOLFO DE CORTES" },
+            { mesa: "ANGEL", supervisor: "NORMA", cod: "005GUA", nom: "GUA", sucursal: "GUA GUADALUPE" },
+            { mesa: "ANGEL", supervisor: "NORMA", cod: "019ING", nom: "ING", sucursal: "ING INGLATERRA" },
+            { mesa: "ANGEL", supervisor: "ALTAIRA", cod: "014JUA", nom: "JUA", sucursal: "JUA JUAREZ" },
+            { mesa: "ANGEL", supervisor: "NORMA", cod: "028NOB", nom: "NOB", sucursal: "NOB NIÑO OBRERO" },
+            { mesa: "MARITZA", supervisor: "LEO", cod: "002TET", nom: "ATE", sucursal: "AMORIPAX TETLAN" },
+            { mesa: "MARITZA", supervisor: "LEO", cod: "001TON", nom: "ATO", sucursal: "AMORIPAX TONALA" },
+            { mesa: "MARITZA", supervisor: "LEO", cod: "042TET", nom: "TET", sucursal: "TET TETLAN" },
+            { mesa: "MARITZA", supervisor: "LEO", cod: "008AER", nom: "AER", sucursal: "AER AEROPUERTO" },
+            { mesa: "MARITZA", supervisor: "LEO", cod: "015ALT", nom: "ALT", sucursal: "ALT ALTEA" },
+            { mesa: "MARITZA", supervisor: "LEO", cod: "032CPI", nom: "CPI", sucursal: "CPI CENTRO LAS PINTAS" },
+            { mesa: "MARITZA", supervisor: "LEO", cod: "020CON", nom: "COC", sucursal: "COC CONCEPCION" },
+            { mesa: "MARITZA", supervisor: "LEO", cod: "010RMI", nom: "RMI", sucursal: "RMI R MICHEL" },
+            { mesa: "MARITZA", supervisor: "LEO", cod: "007RPL", nom: "RPL", sucursal: "RPL RIO PLAZA" },
+            { mesa: "MARITZA", supervisor: "LEO", cod: "043SFE", nom: "SFE", sucursal: "SFE SANTA FE" },
+            { mesa: "MARITZA", supervisor: "LEO", cod: "012TLA", nom: "TLA", sucursal: "TLA TLAQUEPAQUE" },
+            { mesa: "MARITZA", supervisor: "LEO", cod: "025TON", nom: "TON", sucursal: "TON TONALA" },
+            { mesa: "MARITZA", supervisor: "NOEMI", cod: "021IND", nom: "IND", sucursal: "IND INDEPENDENCIA" },
+            { mesa: "MARITZA", supervisor: "NOEMI", cod: "046CEL", nom: "CEL", sucursal: "CEL CELTA" },
+            { mesa: "MARITZA", supervisor: "NOEMI", cod: "003TRA", nom: "TRA", sucursal: "TRA TRANSITO" },
+            { mesa: "MARITZA", supervisor: "NOEMI", cod: "027BUG", nom: "BUG", sucursal: "BUG BUGAMBILIAS" },
+            { mesa: "MARITZA", supervisor: "NOEMI", cod: "011CRE", nom: "CRE", sucursal: "CRE CAMINO REAL" },
+            { mesa: "MARITZA", supervisor: "NOEMI", cod: "035CGR", nom: "CGR", sucursal: "CGR CIUDAD GRANJA" },
+            { mesa: "MARITZA", supervisor: "NOEMI", cod: "029GSA", nom: "GAL", sucursal: "GAL GALERIAS" },
+            { mesa: "MARITZA", supervisor: "NOEMI", cod: "044HIS", nom: "HIS", sucursal: "HIS HISTORIADORES" },
+            { mesa: "MARITZA", supervisor: "NOEMI", cod: "002LCA", nom: "LCA", sucursal: "LCA LA CALMA" },
+            { mesa: "MARITZA", supervisor: "NOEMI", cod: "026LPL", nom: "LPL", sucursal: "LPL LAPISLAZULI" },
+            { mesa: "MARITZA", supervisor: "NOEMI", cod: "038MOT", nom: "MOT", sucursal: "MOT MARIANO OTERO" },
+            { mesa: "MARITZA", supervisor: "NOEMI", cod: "030PSO", nom: "PSO", sucursal: "PSO PLAZA DEL SOL" },
+            { mesa: "NA", supervisor: "NA", cod: "099CCL", nom: "CCL", sucursal: "CCL CALL CENTER" }
+        ];
+
+        const catMap = {};
+        sucursalesCatalogo.forEach(item => { catMap[item.nom] = item; });
+
+        let mainData = [];
+        let mermaData = [];
+        let selectedBranches = new Set();
+        let selectedSupervisors = new Set();
+        let selectedDateFrom = "";
+        let selectedDateTo = "";
+        let selectedFamilies = new Set();
+        let selectedProducts = new Set();
+        let selectedPaymentMethods = new Set();
+        let allPaymentMethods = [];
+        let allProductNames = [];
+        let chartInstances = {};
+        let topProductosLimit = 10;
+        let rankingProductos = [];
+        let rankingUnidadesProductos = [];
+        let ticketsExcluirPromedio = 0;
+        let excludedTicketFolios = new Set();
+        let modoDiaSemana = 'total';
+
+        const fechaInicio = document.getElementById('fechaInicio');
+        const fechaFin = document.getElementById('fechaFin');
+        const btnTodoElMes = document.getElementById('btnTodoElMes');
+        const dateFilterStatus = document.getElementById('dateFilterStatus');
+
+        const btn = document.getElementById('fetchBtn');
+        const selectMes = document.getElementById('monthSelector');
+        const statusMsg = document.getElementById('statusMessage');
+        const dataLoadingOverlay = document.getElementById('dataLoadingOverlay');
+        const loadingStage = document.getElementById('loadingStage');
+        const loadingElapsed = document.getElementById('loadingElapsed');
+        const advancedFiltersToggle = document.getElementById('advancedFiltersToggle');
+        const advancedFiltersContent = document.getElementById('advancedFiltersContent');
+        const advancedFiltersLabel = document.getElementById('advancedFiltersLabel');
+        let loadingTimer = null;
+        let loadingStartedAt = 0;
+        let loadingStageTimer = null;
+
+
+        function toggleAdvancedFilters() {
+            const abierto = advancedFiltersContent.classList.toggle('open');
+            advancedFiltersToggle.setAttribute('aria-expanded', abierto ? 'true' : 'false');
+            advancedFiltersContent.setAttribute('aria-hidden', abierto ? 'false' : 'true');
+            advancedFiltersLabel.textContent = abierto ? 'Ocultar' : 'Mostrar';
+        }
+
+        advancedFiltersToggle.addEventListener('click', toggleAdvancedFilters);
+
+        function formatElapsed(ms) {
+            const totalSeconds = Math.floor(ms / 1000);
+            const mins = Math.floor(totalSeconds / 60).toString().padStart(2, '0');
+            const secs = (totalSeconds % 60).toString().padStart(2, '0');
+            return `${mins}:${secs}`;
+        }
+
+        function setLoadingStage(text) {
+            loadingStage.classList.add('swap');
+            setTimeout(() => {
+                loadingStage.textContent = text;
+                loadingStage.classList.remove('swap');
+            }, 180);
+        }
+
+        function startDataLoadingExperience() {
+            loadingStartedAt = Date.now();
+            dataLoadingOverlay.classList.add('show');
+            dataLoadingOverlay.setAttribute('aria-hidden', 'false');
+            setLoadingStage('Conectando con Google Drive...');
+            loadingElapsed.textContent = '00:00';
+
+            const stages = [
+                'Descargando ventas del mes...',
+                'Trayendo información de sucursales...',
+                'Organizando productos, familias y cortesías...',
+                'Casi listo… preparando tu dashboard...'
+            ];
+            let stageIndex = 0;
+            clearInterval(loadingTimer);
+            clearInterval(loadingStageTimer);
+            loadingTimer = setInterval(() => {
+                loadingElapsed.textContent = formatElapsed(Date.now() - loadingStartedAt);
+            }, 250);
+            loadingStageTimer = setInterval(() => {
+                stageIndex = Math.min(stageIndex + 1, stages.length - 1);
+                setLoadingStage(stages[stageIndex]);
+            }, 36000);
+        }
+
+        function stopDataLoadingExperience() {
+            clearInterval(loadingTimer);
+            clearInterval(loadingStageTimer);
+            loadingTimer = null;
+            loadingStageTimer = null;
+            dataLoadingOverlay.classList.remove('show');
+            dataLoadingOverlay.setAttribute('aria-hidden', 'true');
+        }
+
+        const familyButtons = document.getElementById('familyButtons');
+        const familyFilterStatus = document.getElementById('familyFilterStatus');
+        const productSearch = document.getElementById('productSearch');
+        const productSuggestions = document.getElementById('productSuggestions');
+        const selectedProductChips = document.getElementById('selectedProductChips');
+        const productFilterStatus = document.getElementById('productFilterStatus');
+        const btnTodasFamilias = document.getElementById('btnTodasFamilias');
+        const btnLimpiarFamilias = document.getElementById('btnLimpiarFamilias');
+        const btnClearProductSearch = document.getElementById('btnClearProductSearch');
+        const btnClearSelectedProducts = document.getElementById('btnClearSelectedProducts');
+        const paymentButtons = document.getElementById('paymentButtons');
+        const paymentFilterStatus = document.getElementById('paymentFilterStatus');
+        const btnTodosMetodosPago = document.getElementById('btnTodosMetodosPago');
+        const btnLimpiarMetodosPago = document.getElementById('btnLimpiarMetodosPago');
+        const topProductosSelector = document.getElementById('topProductosSelector');
+        const ticketsExcluirPromedioInput = document.getElementById('ticketsExcluirPromedio');
+        const btnAplicarExclusionPromedio = document.getElementById('btnAplicarExclusionPromedio');
+        const btnLimpiarExclusionPromedio = document.getElementById('btnLimpiarExclusionPromedio');
+        const ticketExclusionStatus = document.getElementById('ticketExclusionStatus');
+
+        if (btnAplicarExclusionPromedio) btnAplicarExclusionPromedio.addEventListener('click', aplicarExclusionPromedio);
+        if (btnLimpiarExclusionPromedio) btnLimpiarExclusionPromedio.addEventListener('click', limpiarExclusionPromedio);
+
+        if (topProductosSelector) {
+            topProductosSelector.addEventListener('change', () => {
+                topProductosLimit = Number(topProductosSelector.value) || 10;
+                renderTopProductos();
+            });
+        }
+        const diaSemanaModo = document.getElementById('diaSemanaModo');
+        if (diaSemanaModo) {
+            diaSemanaModo.addEventListener('change', () => {
+                modoDiaSemana = diaSemanaModo.value === 'promedio' ? 'promedio' : 'total';
+                renderGraficaDiasSemana();
+            });
+        }
+        if (btnTodosMetodosPago) btnTodosMetodosPago.addEventListener('click', seleccionarTodosMetodosPago);
+        if (btnLimpiarMetodosPago) btnLimpiarMetodosPago.addEventListener('click', limpiarMetodosPago);
+
+        btnTodasFamilias.addEventListener('click', seleccionarTodasFamilias);
+        if (btnLimpiarFamilias) btnLimpiarFamilias.addEventListener('click', limpiarFamilias);
+        btnClearProductSearch.addEventListener('click', limpiarBusquedaProducto);
+        if (btnClearSelectedProducts) btnClearSelectedProducts.addEventListener('click', limpiarProductosSeleccionados);
+        productSearch.addEventListener('input', actualizarSugerenciasProductos);
+        productSearch.addEventListener('focus', actualizarSugerenciasProductos);
+
+        document.addEventListener('click', (event) => {
+            if (!event.target.closest('#productSearch') && !event.target.closest('#productSuggestions')) {
+                productSuggestions.classList.add('hidden');
+            }
+        });
+
+        fechaInicio.addEventListener('change', aplicarFiltroFechas);
+        fechaFin.addEventListener('change', aplicarFiltroFechas);
+        btnTodoElMes.addEventListener('click', () => {
+            if (!mainData.length) return;
+            configurarRangoFechas();
+            actualizarEstadoFiltro();
+            renderDashboard(obtenerDatosFiltrados());
+        });
+
+        btn.addEventListener('click', async () => {
+            const mes = selectMes.value;
+            const url = urlsPorMes[mes];
+
+            if(!url || url.includes("TU_ID_DE")) {
+                alert("Debes configurar la URL de Apps Script para este mes.");
+                return;
+            }
+
+            document.getElementById('loadingSpinner').classList.remove('hidden');
+            statusMsg.classList.remove('hidden');
+            statusMsg.innerText = "Descargando datos...";
+            btn.disabled = true;
+            startDataLoadingExperience();
+
+            try {
+                const response = await fetch(url);
+                if (!response.ok) throw new Error("Error en el servidor.");
+                const dataArray = await response.json();
+                
+                if(!dataArray || dataArray.length < 2) throw new Error("El archivo no tiene filas de datos.");
+
+                statusMsg.innerText = "Procesando información...";
+                parseData(dataArray.slice(1));
+                
+                statusMsg.innerText = "¡Datos cargados con éxito!";
+                setTimeout(() => statusMsg.classList.add('hidden'), 3000);
+
+            } catch (error) {
+                alert("Error al obtener datos: " + error.message);
+            } finally {
+                document.getElementById('loadingSpinner').classList.add('hidden');
+                btn.disabled = false;
+                stopDataLoadingExperience();
+            }
+        });
+
+        // Posiciones de Columnas en el Excel
+        const COL = {
+            FOLIO: 0, CANTIDAD: 1, ARTICULO: 2, DESCRIPCION: 3, 
+            IMPORTE: 4, CLIENTE_COD: 5, CLIENTE_NOM: 6, VENDEDOR: 7,
+            CLIENTE_ALT: 8, RAZON: 9, DOC_BASE: 10, ALMACEN: 11, TIPO_DOC: 12, SUCURSAL: 13,
+            FECHA: 14, HORA: 15, PROMOCION: 16, COMENTARIOS: 17, TIPO_OP: 18, METODO_PAGO: 19,
+            FAMILIA: 20 // Método de pago en T; familia en U
+        };
+
+        function parseData(rows) {
+            mainData = [];
+            mermaData = [];
+            selectedDateFrom = "";
+            selectedDateTo = "";
+            excludedTicketFolios = new Set();
+            ticketsExcluirPromedio = 0;
+            if (ticketsExcluirPromedioInput) ticketsExcluirPromedioInput.value = "0";
+            actualizarEstadoExclusionPromedio();
+
+            if (fechaInicio) fechaInicio.value = "";
+            if (fechaFin) fechaFin.value = "";
+
+            rows.forEach((row) => {
+                const folio = String(row[COL.FOLIO] || "").trim();
+                if (!folio) return;
+
+                const tipoOp = String(row[COL.TIPO_OP] || "").toUpperCase().trim();
+                const nomSucursal = String(row[COL.SUCURSAL] || "").trim();
+                const catalogInfo = catMap[nomSucursal] || { mesa: 'Desconocido', supervisor: 'Desconocido' };
+
+                const importe = parseFloat(
+                    String(row[COL.IMPORTE] || "")
+                        .replace(/,/g, "")
+                        .replace(/\$/g, "")
+                        .trim()
+                ) || 0;
+
+                const cantidad = parseFloat(row[COL.CANTIDAD]) || 0;
+                const docBase = String(row[COL.DOC_BASE] || "").trim();
+
+                let horaInt = 0;
+                const horaRaw = row[COL.HORA];
+
+                if (horaRaw) {
+                    const hrStr = String(horaRaw).trim().toUpperCase();
+
+                    // Formato ISO, por ejemplo: 2026-01-03T21:46:00.000Z
+                    if (hrStr.includes("T")) {
+                        const fechaHora = new Date(horaRaw);
+                        if (!Number.isNaN(fechaHora.getTime())) {
+                            horaInt = fechaHora.getHours();
+                        }
+                    }
+                    // Formato de la hoja: 03:46PM / 03:46 AM
+                    else {
+                        const match = hrStr.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/);
+
+                        if (match) {
+                            let horas = parseInt(match[1], 10);
+                            const periodo = match[3];
+
+                            if (periodo === "AM") {
+                                // 12:xx AM = 00:xx
+                                if (horas === 12) horas = 0;
+                            } else {
+                                // 12:xx PM = 12:xx; 1-11 PM = 13-23
+                                if (horas !== 12) horas += 12;
+                            }
+
+                            horaInt = horas;
+                        } else {
+                            // Respaldo para formatos como 15:46
+                            const horas24 = parseInt(hrStr.split(":")[0], 10);
+                            horaInt = Number.isFinite(horas24) ? horas24 : 0;
+                        }
+                    }
+                }
+
+                let fechaStr = String(row[COL.FECHA] || "").trim();
+                if (fechaStr.includes("T")) fechaStr = fechaStr.split("T")[0];
+
+                const registro = {
+                    folio: folio,
+                    cantidad: cantidad,
+                    descripcion: String(row[COL.DESCRIPCION] || "Sin Descripción").trim(),
+                    importe: importe,
+                    cliente: String(row[COL.CLIENTE_NOM] || "PUBLICO GENERAL").trim(),
+                    docBase: docBase,
+                    sucursalNom: nomSucursal,
+                    sucursalNombre: catalogInfo.sucursal || nomSucursal,
+                    supervisor: catalogInfo.supervisor,
+                    vendedor: String(row[COL.VENDEDOR] || "Sin Vendedor").trim(),
+                    promocion: String(row[COL.PROMOCION] || "").trim(),
+                    metodoPago: String(row[COL.METODO_PAGO] || "").trim(),
+                    fecha: fechaStr,
+                    hora: horaInt,
+                    familia: String(row[COL.FAMILIA] || "Sin Familia").trim()
+                };
+
+                if (tipoOp === "MERMA COMANDA") {
+                    mermaData.push(registro);
+                    return;
+                }
+                if (tipoOp !== "VENTA CAJA") return;
+                mainData.push(registro);
+            });
+
+            cargarFiltroSucursales();
+            seleccionarTodasSucursales(false);
+            cargarFiltroProductos();
+            cargarFiltroMetodosPago();
+            configurarRangoFechas();
+            actualizarEstadoFiltro();
+            renderDashboard(obtenerDatosFiltrados());
+        }
+
+        function obtenerMermaFiltrada() {
+            return mermaData.filter(d => {
+                const sucursal = String(d.sucursalNom || "").trim();
+                const pasaSucursal = selectedBranches.has(sucursal);
+                const fecha = normalizarFecha(d.fecha);
+                const pasaDesde = !selectedDateFrom || fecha >= selectedDateFrom;
+                const pasaHasta = !selectedDateTo || fecha <= selectedDateTo;
+                const familia = String(d.familia || "Sin Familia").trim();
+                const pasaFamilia = selectedFamilies.size === 0 || selectedFamilies.has(familia);
+                const descripcion = String(d.descripcion || "").trim();
+                const pasaProducto = selectedProducts.size === 0 || selectedProducts.has(descripcion);
+                return pasaSucursal && pasaDesde && pasaHasta && pasaFamilia && pasaProducto;
+            });
+        }
+
+        function animateDashboardCards() {
+            document.querySelectorAll('.kpi-card, .chart-card-animate').forEach(el => {
+                el.classList.remove('kpi-animate');
+                void el.offsetWidth;
+                el.classList.add('kpi-animate');
+            });
+        }
+
+        function renderDashboard(data) {
+            let ventasTotal = 0;
+            const ticketsUnicos = new Set();
+            const callCenterCount = new Set();
+
+            data.forEach(d => {
+                ventasTotal += d.importe;
+                ticketsUnicos.add(d.folio);
+                if (d.docBase && d.docBase.startsWith("CCL")) callCenterCount.add(d.docBase);
+            });
+
+            document.getElementById('kpiVentasTotales').innerText = '$' + ventasTotal.toLocaleString('es-MX', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            document.getElementById('kpiTickets').innerText = ticketsUnicos.size.toLocaleString();
+            document.getElementById('kpiCallCenter').innerText = callCenterCount.size.toLocaleString();
+
+            // El conteo de tickets siempre usa folios únicos. La exclusión de picos
+            // solamente afecta los cálculos de ticket promedio.
+            excludedTicketFolios = calcularTicketsExcluidos(data);
+            const dataParaPromedios = excludedTicketFolios.size
+                ? data.filter(d => !excludedTicketFolios.has(String(d.folio || '').trim()))
+                : data;
+            let ventasPromedio = 0;
+            const ticketsPromedio = new Set();
+            dataParaPromedios.forEach(d => {
+                ventasPromedio += d.importe;
+                ticketsPromedio.add(d.folio);
+            });
+            const promedio = ticketsPromedio.size > 0 ? (ventasPromedio / ticketsPromedio.size) : 0;
+            document.getElementById('kpiPromedio').innerText = '$' + promedio.toLocaleString('es-MX', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+
+            buildCharts(data);
+            renderMermaSection(obtenerMermaFiltrada());
+            requestAnimationFrame(animateDashboardCards);
+        }
+
+        const pastelColors = ['#6366f1', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#f97316', '#ec4899', '#14b8a6', '#64748b'];
+
+        function buildCharts(data) {
+            const porSucursal = {}, porDia = {}, porHora = {}, porSupervisor = {}, porProducto = {}, clienteNormal = {}, porFamilia = {};
+            const porCallCenter = {}, porVendedor = {}, porPromocion = {}, porMetodoPago = {}, unidadesProducto = {};
+            const productosResumen = {};
+            const ticketsSucursal = {}, ticketsVendedor = {}, ticketsPromocion = {};
+            const diasSemana = {
+                'Lunes': { total: 0, fechas: new Set() },
+                'Martes': { total: 0, fechas: new Set() },
+                'Miércoles': { total: 0, fechas: new Set() },
+                'Jueves': { total: 0, fechas: new Set() },
+                'Viernes': { total: 0, fechas: new Set() },
+                'Sábado': { total: 0, fechas: new Set() },
+                'Domingo': { total: 0, fechas: new Set() }
+            };
+
+            data.forEach(d => {
+                const suc = d.sucursalNombre || d.sucursalNom || "Sin Sucursal";
+                const vendedor = d.vendedor || "Sin Vendedor";
+                const promo = d.promocion || "";
+                porSucursal[suc] = (porSucursal[suc] || 0) + d.importe;
+                porDia[d.fecha] = (porDia[d.fecha] || 0) + d.importe;
+                porHora[d.hora] = (porHora[d.hora] || 0) + d.importe;
+                porSupervisor[d.supervisor] = (porSupervisor[d.supervisor] || 0) + d.importe;
+                porFamilia[d.familia] = (porFamilia[d.familia] || 0) + d.importe;
+                porProducto[d.descripcion] = (porProducto[d.descripcion] || 0) + d.importe;
+                unidadesProducto[d.descripcion] = (unidadesProducto[d.descripcion] || 0) + d.cantidad;
+                if (!productosResumen[d.descripcion]) productosResumen[d.descripcion] = { unidades: 0, importe: 0 };
+                productosResumen[d.descripcion].unidades += d.cantidad;
+                productosResumen[d.descripcion].importe += d.importe;
+                const fechaDia = normalizarFecha(d.fecha);
+                const fechaObj = fechaDia ? new Date(`${fechaDia}T12:00:00`) : null;
+                if (fechaObj && !Number.isNaN(fechaObj.getTime())) {
+                    const diaNombre = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'][fechaObj.getDay()];
+                    diasSemana[diaNombre].total += d.importe;
+                    diasSemana[diaNombre].fechas.add(fechaDia);
+                }
+                const metodoPago = String(d.metodoPago || "Sin método").trim() || "Sin método";
+                if (metodoPago.toUpperCase() !== "CORTESIA, DONACION, DEGUSTACION") {
+                    porMetodoPago[metodoPago] = (porMetodoPago[metodoPago] || 0) + d.importe;
+                }
+                if (!ticketsSucursal[suc]) ticketsSucursal[suc] = new Set(); ticketsSucursal[suc].add(d.folio);
+                if (!ticketsVendedor[vendedor]) ticketsVendedor[vendedor] = new Set(); ticketsVendedor[vendedor].add(d.folio);
+                if (promo) { if (!porPromocion[promo]) { porPromocion[promo] = 0; ticketsPromocion[promo] = new Set(); } porPromocion[promo] += d.importe; ticketsPromocion[promo].add(d.folio); }
+                if (!porVendedor[vendedor]) porVendedor[vendedor] = 0; porVendedor[vendedor] += d.importe;
+                if (d.docBase && d.docBase.startsWith("CCL")) {
+                    if (!porCallCenter[suc]) porCallCenter[suc] = { pedidos:new Set(), ingresos:0 };
+                    porCallCenter[suc].pedidos.add(d.docBase); porCallCenter[suc].ingresos += d.importe;
+                }
+                if (d.cliente) {
+                    const c = d.cliente.toUpperCase();
+                    if (!c.startsWith("PUBLICO EN GENERAL") && !c.startsWith("PUBLICO GENERAL") && !c.includes("CORTESIAS") && !c.includes("DEGUSTACIONES") && !c.includes("DONACION")) clienteNormal[d.cliente] = (clienteNormal[d.cliente] || 0) + d.importe;
+                }
+            });
+
+            const sucNames = Object.keys(porSucursal).sort((a,b)=>porSucursal[b]-porSucursal[a]);
+            const sucursalDisplay = {};
+            data.forEach(d => { const key = String(d.sucursalNom || '').trim(); if (key && !sucursalDisplay[key]) sucursalDisplay[key] = String(d.sucursalNombre || key).trim(); });
+
+            const nombreSucursalGrafica = (sucursalNom, displayName) => {
+                const nom = String(sucursalNom || '').trim();
+                const nombre = String(displayName || nom).trim();
+                if (!nom || !nombre) return nombre || nom;
+                const prefijo = `${nom} `;
+                return nombre.toLocaleLowerCase('es-MX').startsWith(prefijo.toLocaleLowerCase('es-MX'))
+                    ? nombre.slice(prefijo.length).trim()
+                    : nombre;
+            };
+
+            const sucLabels = sucNames.map(s => nombreSucursalGrafica(s, sucursalDisplay[s] || s));
+            const sucNamesAZ = [...sucNames].sort((a,b) => {
+                const nombreA = nombreSucursalGrafica(a, sucursalDisplay[a] || a);
+                const nombreB = nombreSucursalGrafica(b, sucursalDisplay[b] || b);
+                return nombreA.localeCompare(nombreB, 'es', { sensitivity: 'base' });
+            });
+            const sucLabelsAZ = sucNamesAZ.map(s => nombreSucursalGrafica(s, sucursalDisplay[s] || s));
+            const branchTicketsAZ = sucNamesAZ.map(s=>ticketsSucursal[s].size);
+            const excluded = excludedTicketFolios;
+            const promedioSucursal = {};
+            const ticketsPromedioSucursal = {};
+            const promedioVendedor = {};
+            const ticketsPromedioVendedor = {};
+            const promedioCallCenter = {};
+            const ticketsPromedioCallCenter = {};
+            data.forEach(d => {
+                const folio = String(d.folio || '').trim();
+                if (excluded.has(folio)) return;
+                const sucClave = d.sucursalNombre || d.sucursalNom || "Sin Sucursal";
+                promedioSucursal[sucClave] = (promedioSucursal[sucClave] || 0) + d.importe;
+                if (!ticketsPromedioSucursal[sucClave]) ticketsPromedioSucursal[sucClave] = new Set();
+                ticketsPromedioSucursal[sucClave].add(folio);
+                const vendedor = d.vendedor || 'Sin Vendedor';
+                promedioVendedor[vendedor] = (promedioVendedor[vendedor] || 0) + d.importe;
+                if (!ticketsPromedioVendedor[vendedor]) ticketsPromedioVendedor[vendedor] = new Set();
+                ticketsPromedioVendedor[vendedor].add(folio);
+                const suc = d.sucursalNombre || d.sucursalNom || 'Sin Sucursal';
+                if (d.docBase && d.docBase.startsWith('CCL')) {
+                    promedioCallCenter[suc] = (promedioCallCenter[suc] || 0) + d.importe;
+                    if (!ticketsPromedioCallCenter[suc]) ticketsPromedioCallCenter[suc] = new Set();
+                    ticketsPromedioCallCenter[suc].add(d.docBase);
+                }
+            });
+            const branchAvgAZ = sucNamesAZ.map(s => {
+                const clave = sucursalDisplay[s] || s;
+                const n = ticketsPromedioSucursal[clave]?.size || 0;
+                return n ? (promedioSucursal[clave] || 0) / n : 0;
+            });
+
+            createChart('chartFamilias','doughnut',Object.entries(porFamilia).sort((a,b)=>b[1]-a[1]).map(x=>x[0]),Object.entries(porFamilia).sort((a,b)=>b[1]-a[1]).map(x=>x[1]),'Ventas por Familia');
+            const metodosPagoOrdenados = Object.entries(porMetodoPago).sort((a,b)=>b[1]-a[1]);
+            createChart('chartMetodosPago','pie',metodosPagoOrdenados.map(x=>x[0]),metodosPagoOrdenados.map(x=>x[1]),'Ingresos ($)');
+            createChart('chartSucursales','bar',sucLabels,sucNames.map(s=>porSucursal[s]),'Ventas ($)');
+            createChart('chartTicketsSucursal','bar',sucLabelsAZ,branchTicketsAZ,'Tickets');
+            createChart('chartTicketPromSucursal','bar',sucLabelsAZ,branchAvgAZ,'Ticket Promedio ($)');
+            const dias=Object.entries(porDia).sort((a,b)=>a[0].localeCompare(b[0])); createChart('chartDias','line',dias.map(x=>x[0]),dias.map(x=>x[1]),'Ventas Diarias ($)');
+            const horas=Array.from({length:14},(_,i)=>i+8); createChart('chartHoras','bar',horas.map(h=>`${h%12||12}:00 ${h<12?'AM':'PM'}`),horas.map(h=>porHora[h]||0),'Ventas por Hora ($)');
+            const ccSorted=Object.entries(porCallCenter).map(([s,i])=>{
+                const n = ticketsPromedioCallCenter[s]?.size || 0;
+                return {sucursal:nombreSucursalGrafica(s,sucursalDisplay[s] || s),sucursalNom:s,pedidos:i.pedidos.size,ingresos:i.ingresos,promedio:n ? (promedioCallCenter[s] || 0) / n : 0};
+            }).sort((a,b)=>b.ingresos-a.ingresos);
+            createChart('chartCallCenter','bar',ccSorted.map(x=>x.sucursal),ccSorted.map(x=>x.pedidos),'Pedidos CCL'); renderTablaCallCenter(ccSorted);
+
+            rankingProductos = Object.entries(porProducto).sort((a,b)=>b[1]-a[1]);
+            rankingUnidadesProductos = Object.entries(productosResumen)
+                .map(([producto, valores]) => [producto, valores.unidades, valores.importe])
+                .sort((a,b)=>b[1]-a[1]);
+            renderTopProductos();
+            const diasSemanaOrdenados = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
+            window.__diasSemanaData = diasSemanaOrdenados.map(dia => [dia, diasSemana[dia].total, diasSemana[dia].fechas.size]);
+            renderGraficaDiasSemana();
+            renderList('listSupervisores',Object.entries(porSupervisor).sort((a,b)=>b[1]-a[1])); renderList('listClientesNormales',Object.entries(clienteNormal).sort((a,b)=>b[1]-a[1]).slice(0,15));
+            renderTablaPromociones(Object.entries(porPromocion).map(([promocion,ingresos])=>({promocion,ingresos,tickets: ticketsPromocion[promocion].size})).sort((a,b)=>b.ingresos-a.ingresos));
+            renderTablaVendedores(Object.entries(porVendedor).map(([vendedor,ingresos])=>{
+                const n = ticketsPromedioVendedor[vendedor]?.size || 0;
+                return {vendedor,ingresos,tickets:ticketsVendedor[vendedor].size,promedio:n ? (promedioVendedor[vendedor] || 0) / n : 0};
+            }).sort((a,b)=>b.ingresos-a.ingresos));
+        }
+
+        function renderTopProductos() {
+            const limite = Math.min(topProductosLimit, Math.max(rankingProductos.length, rankingUnidadesProductos.length));
+            const prodTop = rankingProductos.slice(0, limite);
+            const unitsTop = rankingUnidadesProductos.slice(0, limite);
+
+            createChart('chartProductos','pie',prodTop.map(x=>x[0].substring(0,24)),prodTop.map(x=>x[1]),'Ingresos');
+            renderTablaUnidadesProductos(unitsTop);
+
+            const tituloTabla = document.getElementById('tituloUnidadesProductos');
+            const tituloGrafica = document.getElementById('tituloTopProductos');
+            if (tituloTabla) tituloTabla.textContent = `Unidades Vendidas por Producto (Top ${limite})`;
+            if (tituloGrafica) tituloGrafica.textContent = `Top ${limite} Productos`;
+        }
+
+        function renderTablaPromociones(items){ const body=document.getElementById('tablaPromocionesBody'), foot=document.getElementById('tablaPromocionesFoot'); if(!body)return; body.innerHTML=''; let ing=0,t=0; items.forEach(x=>{ing+=x.ingresos;t+=x.tickets; body.innerHTML+=`<tr class="hover:bg-slate-50"><td class="py-2.5 px-3 font-medium">${escapeHtml(x.promocion)}</td><td class="py-2.5 px-3 text-center">${x.tickets.toLocaleString()}</td><td class="py-2.5 px-3 text-right font-bold text-indigo-600">$${x.ingresos.toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>`}); if(foot)foot.innerHTML=`<tr><td class="py-3 px-3">TOTAL</td><td class="py-3 px-3 text-center">${t.toLocaleString()}</td><td class="py-3 px-3 text-right">$${ing.toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>`; }
+        function renderTablaVendedores(items){ const body=document.getElementById('tablaVendedoresBody'), foot=document.getElementById('tablaVendedoresFoot'); if(!body)return; body.innerHTML=''; let ing=0,t=0; items.forEach(x=>{ing+=x.ingresos;t+=x.tickets; body.innerHTML+=`<tr class="hover:bg-slate-50"><td class="py-2.5 px-3 font-medium">${escapeHtml(x.vendedor)}</td><td class="py-2.5 px-3 text-center">${x.tickets.toLocaleString()}</td><td class="py-2.5 px-3 text-right font-bold text-indigo-600">$${x.ingresos.toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2})}</td><td class="py-2.5 px-3 text-right">$${x.promedio.toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>`}); if(foot){const avg=t?ing/t:0;foot.innerHTML=`<tr><td class="py-3 px-3">TOTAL</td><td class="py-3 px-3 text-center">${t.toLocaleString()}</td><td class="py-3 px-3 text-right">$${ing.toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2})}</td><td class="py-3 px-3 text-right">$${avg.toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>`;}}
+
+        function renderTablaCallCenter(dataCallCenter) {
+            const tbody = document.getElementById('tablaCallCenterBody');
+            const tfoot = document.getElementById('tablaCallCenterFoot');
+            if (!tbody) return;
+
+            tbody.innerHTML = '';
+            if (tfoot) tfoot.innerHTML = '';
+
+            if (dataCallCenter.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" class="text-center py-4 text-slate-400">Sin pedidos de Call Center</td></tr>`;
+                return;
+            }
+
+            let totalPedidos = 0;
+            let totalIngresos = 0;
+
+            dataCallCenter.forEach(item => {
+                totalPedidos += item.pedidos;
+                totalIngresos += item.ingresos;
+
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50 transition-colors";
+                tr.innerHTML = `
+                    <td class="py-2.5 px-3 font-medium text-slate-700">${item.sucursal}</td>
+                    <td class="py-2.5 px-3 text-center font-semibold text-amber-600">${item.pedidos.toLocaleString()}</td>
+                    <td class="py-2.5 px-3 text-right font-bold text-indigo-600">$${item.ingresos.toLocaleString('es-MX', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                    <td class="py-2.5 px-3 text-right text-slate-600">$${item.promedio.toLocaleString('es-MX', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            // Fila de Totales
+            const promedioGeneral = totalPedidos > 0 ? (totalIngresos / totalPedidos) : 0;
+            if (tfoot) {
+                tfoot.innerHTML = `
+                    <tr>
+                        <td class="py-3 px-3">TOTAL GENERAL</td>
+                        <td class="py-3 px-3 text-center text-amber-700">${totalPedidos.toLocaleString()}</td>
+                        <td class="py-3 px-3 text-right text-indigo-700">$${totalIngresos.toLocaleString('es-MX', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                        <td class="py-3 px-3 text-right text-slate-800">$${promedioGeneral.toLocaleString('es-MX', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                    </tr>
+                `;
+            }
+        }
+
+        function renderMermaSection(data) {
+            const unidades = {};
+            const importes = {};
+            data.forEach(d => {
+                const producto = String(d.descripcion || "Sin Descripción").trim();
+                unidades[producto] = (unidades[producto] || 0) + (Number(d.cantidad) || 0);
+                importes[producto] = (importes[producto] || 0) + (Number(d.importe) || 0);
+            });
+
+            const unidadesSorted = Object.entries(unidades).sort((a,b) => b[1] - a[1]);
+            const importesSorted = Object.entries(importes).sort((a,b) => b[1] - a[1]);
+            const body = document.getElementById('tablaMermaProductosBody');
+            const foot = document.getElementById('tablaMermaProductosFoot');
+            if (body) {
+                body.innerHTML = '';
+                if (!unidadesSorted.length) {
+                    body.innerHTML = '<tr><td colspan="4" class="py-5 px-3 text-center text-slate-400">Sin productos de MERMA COMANDA para mostrar.</td></tr>';
+                } else {
+                    unidadesSorted.forEach(([producto, cantidad], index) => {
+                        const importe = Number(importes[producto] || 0);
+                        body.innerHTML += `<tr class="hover:bg-slate-50"><td class="py-3 px-3 text-center font-semibold text-slate-400">${index + 1}</td><td class="py-3 px-3 font-medium text-slate-700">${escapeHtml(producto)}</td><td class="py-3 px-3 text-right font-bold text-amber-600">${Number(cantidad).toLocaleString('es-MX',{maximumFractionDigits:2})}</td><td class="py-3 px-3 text-right font-bold text-indigo-600">$${importe.toLocaleString('es-MX',{minimumFractionDigits:2, maximumFractionDigits:2})}</td></tr>`;
+                    });
+                }
+            }
+            if (foot) {
+                const totalUnidades = unidadesSorted.reduce((sum, [,v]) => sum + Number(v || 0), 0);
+                const totalImporte = importesSorted.reduce((sum, [,v]) => sum + Number(v || 0), 0);
+                foot.innerHTML = `<tr><td class="py-3 px-3" colspan="2">TOTAL</td><td class="py-3 px-3 text-right text-amber-700">${totalUnidades.toLocaleString('es-MX',{maximumFractionDigits:2})}</td><td class="py-3 px-3 text-right text-indigo-700">$${totalImporte.toLocaleString('es-MX',{minimumFractionDigits:2, maximumFractionDigits:2})}</td></tr>`;
+            }
+
+            // Para la gráfica usamos los mismos productos y los ordenamos por importe.
+            createChart('chartMermaProductos','pie',importesSorted.map(x => x[0].substring(0,24)),importesSorted.map(x => x[1]),'Importe ($)');
+        }
+
+        function createChart(canvasId, type, labels, data, label) {
+            if (chartInstances[canvasId]) chartInstances[canvasId].destroy();
+            const canvas = document.getElementById(canvasId); if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const isBar = type === 'bar';
+            // Las gráficas de barras se muestran en formato vertical:
+            // categorías/nombres en X y cantidades en Y.
+            const isHorizontal = false;
+            const chartHeight = null;
+            if (chartHeight) canvas.parentElement.style.height = `${chartHeight}px`;
+
+            chartInstances[canvasId] = new Chart(ctx, {
+                type,
+                data: {
+                    labels,
+                    datasets: [{
+                        label,
+                        data,
+                        backgroundColor: type === 'line' ? 'rgba(99,102,241,.2)' : pastelColors,
+                        borderColor: type === 'line' ? '#4f46e5' : '#ffffff',
+                        borderWidth: 1,
+                        fill: type === 'line'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    indexAxis: isHorizontal ? 'y' : 'x',
+                    layout: { padding: { top: 8, bottom: 8, left: 8, right: 16 } },
+                    plugins: {
+                        legend: { display: (type === 'doughnut' || type === 'pie'), position: 'right' },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    // context.parsed.x puede ser solamente el índice de la categoría
+                                    // (por ejemplo, 5 = sexta barra) en gráficas verticales.
+                                    // context.raw contiene siempre el valor real del dato.
+                                    const value = context.raw;
+                                    return `${label}: ${Number(value).toLocaleString('es-MX', { maximumFractionDigits: 2 })}`;
+                                }
+                            }
+                        }
+                    },
+                    scales: type === 'pie' || type === 'doughnut' ? {} : (
+                        {
+                            x: { ticks: { autoSkip: false, maxRotation: 55, minRotation: 0, font: { size: 10 } } },
+                            y: { beginAtZero: true, ticks: { font: { size: 11 } } }
+                        }
+                    )
+                }
+            });
+        }
+        function renderTablaUnidadesProductos(items) {
+            const body = document.getElementById('tablaUnidadesProductosBody');
+            if (!body) return;
+            body.innerHTML = '';
+            if (!items.length) {
+                body.innerHTML = '<tr><td colspan="4" class="py-5 px-3 text-center text-slate-400">Sin productos para mostrar.</td></tr>';
+                return;
+            }
+            items.forEach(([producto, unidades, importe], index) => {
+                body.innerHTML += `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-3 px-3 text-center font-semibold text-slate-400">${index + 1}</td>
+                        <td class="py-3 px-3 font-medium text-slate-700">${escapeHtml(producto)}</td>
+                        <td class="py-3 px-3 text-right font-bold text-indigo-600">${Number(unidades).toLocaleString('es-MX', { maximumFractionDigits: 2 })}</td>
+                        <td class="py-3 px-3 text-right font-bold text-indigo-600">$${Number(importe || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                    </tr>`;
+            });
+        }
+
+        function renderGraficaDiasSemana() {
+            const datos = Array.isArray(window.__diasSemanaData) ? window.__diasSemanaData : [];
+            const labels = datos.map(x => x[0]);
+            const values = datos.map(x => {
+                const total = x[1];
+                const tickets = x[2];
+                return modoDiaSemana === 'promedio' ? (tickets ? total / tickets : 0) : total;
+            });
+            const descripcion = document.getElementById('diaSemanaDescripcion');
+            if (descripcion) descripcion.textContent = modoDiaSemana === 'promedio'
+                ? 'Promedio de ingreso por ticket para cada día de la semana en el periodo seleccionado.'
+                : 'Suma de los ingresos por cada día de la semana en el periodo seleccionado.';
+            createChart('chartDiasSemana', 'bar', labels, values, modoDiaSemana === 'promedio' ? 'Promedio ($)' : 'Ingresos ($)');
+        }
+
+        function renderList(elementId, sortedData) {
+            const ul = document.getElementById(elementId);
+            ul.innerHTML = '';
+            sortedData.forEach((item, index) => {
+                const li = document.createElement('li');
+                li.className = "py-3 flex justify-between items-center text-sm";
+                li.innerHTML = `<span class="font-medium text-slate-700"><span class="text-slate-400 mr-2">#${index+1}</span> ${item[0]}</span>
+                                <span class="font-bold text-indigo-600">$${item[1].toLocaleString('es-MX', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>`;
+                ul.appendChild(li);
+            });
+        }
+
+        function cargarFiltroSucursales() {
+            const branchContainer = document.getElementById("branchButtons");
+            const supervisorContainer = document.getElementById("supervisorButtons");
+            const status = document.getElementById("branchFilterStatus");
+            if (!branchContainer || !supervisorContainer) return;
+
+            const sucursales = [...new Set(
+                mainData
+                    .map(d => String(d.sucursalNom || "").trim())
+                    .filter(Boolean)
+            )].sort((a, b) => a.localeCompare(b, "es", { sensitivity: "base" }));
+
+            const supervisores = [...new Set(
+                mainData
+                    .map(d => String(d.supervisor || "").trim())
+                    .filter(Boolean)
+            )].sort((a, b) => a.localeCompare(b, "es", { sensitivity: "base" }));
+
+            selectedBranches = new Set(sucursales);
+            selectedSupervisors = new Set();
+
+            branchContainer.innerHTML = "";
+            supervisorContainer.innerHTML = "";
+
+            supervisores.forEach(supervisor => {
+                const button = document.createElement("button");
+                button.type = "button";
+                button.dataset.supervisor = supervisor;
+                button.textContent = supervisor;
+                button.className = "compact-filter-btn rounded-lg border font-medium transition-colors bg-white border-slate-300 text-slate-700 hover:bg-slate-100";
+                button.addEventListener("click", () => alternarSupervisor(supervisor));
+                supervisorContainer.appendChild(button);
+            });
+
+            sucursales.forEach(sucursal => {
+                const button = document.createElement("button");
+                button.type = "button";
+                button.dataset.sucursal = sucursal;
+                const info = catMap[sucursal];
+                button.textContent = sucursal;
+                button.title = info?.sucursal || info?.nom || sucursal;
+                button.className = "compact-filter-btn rounded-lg border font-medium transition-colors bg-indigo-600 border-indigo-600 text-white hover:bg-indigo-700";
+                button.addEventListener("click", () => alternarSucursal(sucursal));
+                branchContainer.appendChild(button);
+            });
+
+            actualizarBotonesFiltro();
+            actualizarEstadoFiltro();
+        }
+
+        function obtenerSucursalesSeleccionadas() {
+            return Array.from(selectedBranches);
+        }
+
+        function sucursalesDeSupervisor(supervisor) {
+            return new Set(
+                mainData
+                    .filter(d => String(d.supervisor || "").trim() === supervisor)
+                    .map(d => String(d.sucursalNom || "").trim())
+                    .filter(Boolean)
+            );
+        }
+
+        function alternarSucursal(sucursal) {
+            if (selectedBranches.has(sucursal)) {
+                selectedBranches.delete(sucursal);
+            } else {
+                selectedBranches.add(sucursal);
+            }
+
+            sincronizarSupervisoresConSucursales();
+            actualizarBotonesFiltro();
+            actualizarEstadoFiltro();
+            aplicarFiltroSucursales();
+        }
+
+        function alternarSupervisor(supervisor) {
+            const sucursales = sucursalesDeSupervisor(supervisor);
+            if (!sucursales.size) return;
+
+            const estaActivo = selectedSupervisors.has(supervisor);
+
+            if (estaActivo) {
+                selectedSupervisors.delete(supervisor);
+                sucursales.forEach(s => selectedBranches.delete(s));
+            } else {
+                selectedSupervisors.add(supervisor);
+                sucursales.forEach(s => selectedBranches.add(s));
+            }
+
+            sincronizarSupervisoresConSucursales();
+            actualizarBotonesFiltro();
+            actualizarEstadoFiltro();
+            aplicarFiltroSucursales();
+        }
+
+        function sincronizarSupervisoresConSucursales() {
+            selectedSupervisors.clear();
+
+            const supervisores = [...new Set(
+                mainData
+                    .map(d => String(d.supervisor || "").trim())
+                    .filter(Boolean)
+            )];
+
+            supervisores.forEach(supervisor => {
+                const sucursales = sucursalesDeSupervisor(supervisor);
+                if (sucursales.size && [...sucursales].every(s => selectedBranches.has(s))) {
+                    selectedSupervisors.add(supervisor);
+                }
+            });
+        }
+
+        function seleccionarTodasSucursales(actualizar = true) {
+            const sucursales = [...new Set(
+                mainData
+                    .map(d => String(d.sucursalNom || "").trim())
+                    .filter(Boolean)
+            )];
+
+            selectedBranches = new Set(sucursales);
+            selectedSupervisors = new Set();
+            sincronizarSupervisoresConSucursales();
+            actualizarBotonesFiltro();
+            actualizarEstadoFiltro();
+
+            if (actualizar) aplicarFiltroSucursales();
+        }
+
+        function limpiarSucursales() {
+            selectedBranches.clear();
+            selectedSupervisors.clear();
+            actualizarBotonesFiltro();
+            actualizarEstadoFiltro();
+            aplicarFiltroSucursales();
+        }
+
+        function actualizarBotonesFiltro() {
+            document.querySelectorAll("#branchButtons button[data-sucursal]").forEach(button => {
+                const activo = selectedBranches.has(button.dataset.sucursal);
+                button.className = activo
+                    ? "compact-filter-btn rounded-lg border font-medium transition-colors bg-indigo-600 border-indigo-600 text-white hover:bg-indigo-700"
+                    : "compact-filter-btn rounded-lg border font-medium transition-colors bg-white border-slate-300 text-slate-700 hover:bg-slate-100";
+                button.setAttribute("aria-pressed", activo ? "true" : "false");
+            });
+
+            document.querySelectorAll("#supervisorButtons button[data-supervisor]").forEach(button => {
+                const activo = selectedSupervisors.has(button.dataset.supervisor);
+                button.className = activo
+                    ? "compact-filter-btn rounded-lg border font-semibold transition-colors bg-emerald-600 border-emerald-600 text-white hover:bg-emerald-700"
+                    : "px-3 py-2 rounded-lg border text-sm font-semibold transition-colors bg-white border-slate-300 text-slate-700 hover:bg-slate-100";
+                button.setAttribute("aria-pressed", activo ? "true" : "false");
+            });
+        }
+
+        function actualizarEstadoFiltro() {
+            const status = document.getElementById("branchFilterStatus");
+            if (!status) return;
+
+            const total = new Set(
+                mainData
+                    .map(d => String(d.sucursalNom || "").trim())
+                    .filter(Boolean)
+            ).size;
+
+            const seleccionadas = selectedBranches.size;
+            status.textContent = seleccionadas === total
+                ? `Todas las sucursales (${total})`
+                : `${seleccionadas} de ${total} sucursales seleccionadas`;
+        }
+
+
+        function cargarFiltroProductos() {
+            if (!familyButtons) return;
+
+            const familias = [...new Set(
+                mainData.map(d => String(d.familia || "Sin Familia").trim()).filter(Boolean)
+            )].sort((a, b) => a.localeCompare(b, "es", { sensitivity: "base" }));
+
+            allProductNames = [...new Set(
+                mainData.map(d => String(d.descripcion || "").trim()).filter(Boolean)
+            )].sort((a, b) => a.localeCompare(b, "es", { sensitivity: "base" }));
+
+            selectedFamilies = new Set();
+            selectedProducts = new Set();
+            if (productSearch) productSearch.value = "";
+            familyButtons.innerHTML = "";
+
+            familias.forEach(familia => {
+                const wrapper = document.createElement("div");
+                wrapper.className = "inline-flex items-stretch rounded-lg border border-slate-300 bg-white overflow-hidden shadow-sm";
+                const button = document.createElement("button");
+                button.type = "button"; button.dataset.familia = familia; button.textContent = familia;
+                button.className = "px-3 py-1.5 text-xs sm:text-sm font-medium transition-colors text-slate-700 hover:bg-slate-100";
+                button.addEventListener("click", () => alternarFamilia(familia));
+                const infoButton = document.createElement("button");
+                infoButton.type = "button"; infoButton.className = "w-7 px-1 border-l border-slate-200 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors"; infoButton.innerHTML = "ⓘ";
+                infoButton.addEventListener("click", (event) => { event.preventDefault(); event.stopPropagation(); mostrarProductosFamilia(familia, infoButton); });
+                wrapper.append(button, infoButton); familyButtons.appendChild(wrapper);
+            });
+
+            actualizarBotonesFamilias(); actualizarEstadoFamilias(); actualizarEstadoProducto();
+        }
+
+        function mostrarProductosFamilia(familia, anchorButton) {
+            document.querySelectorAll('.family-info-popover').forEach(el => el.remove());
+
+            const productos = [...new Set(
+                mainData
+                    .filter(d => String(d.familia || "Sin Familia").trim() === familia)
+                    .map(d => String(d.descripcion || "").trim())
+                    .filter(Boolean)
+            )].sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
+
+            const pop = document.createElement('div');
+            pop.className = 'family-info-popover';
+            pop.innerHTML = `
+                <div class="p-4 border-b border-slate-200 flex items-center justify-between gap-3">
+                    <div>
+                        <div class="text-sm font-semibold text-slate-800">Productos de ${escapeHtml(familia)}</div>
+                        <div class="text-xs text-slate-500 mt-0.5">${productos.length} producto${productos.length === 1 ? '' : 's'} encontrado${productos.length === 1 ? '' : 's'}.</div>
+                    </div>
+                    <button type="button" class="text-slate-400 hover:text-slate-700 text-lg leading-none" aria-label="Cerrar">×</button>
+                </div>
+                <div class="products-list p-3">
+                    ${productos.length ? `<ul class="space-y-1">${productos.map((producto, i) => `<li class="text-sm text-slate-700 px-2 py-1.5 rounded hover:bg-slate-50"><span class="text-slate-400 mr-2">${i+1}.</span>${escapeHtml(producto)}</li>`).join('')}</ul>` : '<p class="text-sm text-slate-400 py-4 text-center">No hay productos registrados en esta familia.</p>'}
+                </div>`;
+
+            document.body.appendChild(pop);
+            const close = pop.querySelector('button');
+            close.addEventListener('click', () => pop.remove());
+            const rect = anchorButton.getBoundingClientRect();
+            const left = Math.min(Math.max(12, rect.left), window.innerWidth - pop.offsetWidth - 12);
+            const top = Math.min(rect.bottom + 8, window.innerHeight - pop.offsetHeight - 12);
+            pop.style.left = `${left}px`;
+            pop.style.top = `${Math.max(12, top)}px`;
+            setTimeout(() => {
+                const handler = (event) => {
+                    if (!pop.contains(event.target) && event.target !== anchorButton) {
+                        pop.remove();
+                        document.removeEventListener('click', handler);
+                    }
+                };
+                document.addEventListener('click', handler);
+            }, 0);
+        }
+
+        function actualizarEstadoExclusionPromedio() {
+            if (!ticketExclusionStatus) return;
+            ticketExclusionStatus.textContent = ticketsExcluirPromedio > 0
+                ? `Se excluyen ${ticketsExcluirPromedio} ticket${ticketsExcluirPromedio === 1 ? '' : 's'} más alto${ticketsExcluirPromedio === 1 ? '' : 's'} y ${ticketsExcluirPromedio} más bajo${ticketsExcluirPromedio === 1 ? '' : 's'} del promedio.`
+                : 'Sin exclusiones: se consideran todos los tickets para el promedio.';
+        }
+
+        function calcularTicketsExcluidos(data) {
+            if (!ticketsExcluirPromedio || ticketsExcluirPromedio <= 0) return new Set();
+            const porFolio = new Map();
+            data.forEach(d => {
+                const folio = String(d.folio || '').trim();
+                if (!folio) return;
+                porFolio.set(folio, (porFolio.get(folio) || 0) + Number(d.importe || 0));
+            });
+            const ordenados = [...porFolio.entries()].sort((a, b) => a[1] - b[1]);
+            const n = Math.min(ticketsExcluirPromedio, Math.floor(ordenados.length / 2));
+            const excluidos = new Set();
+            for (let i = 0; i < n; i++) excluidos.add(ordenados[i][0]);
+            for (let i = 0; i < n; i++) excluidos.add(ordenados[ordenados.length - 1 - i][0]);
+            return excluidos;
+        }
+
+        function aplicarExclusionPromedio() {
+            const valor = Math.max(0, parseInt(ticketsExcluirPromedioInput?.value || '0', 10) || 0);
+            ticketsExcluirPromedio = valor;
+            excludedTicketFolios = calcularTicketsExcluidos(obtenerDatosFiltrados());
+            actualizarEstadoExclusionPromedio();
+            renderDashboard(obtenerDatosFiltrados());
+        }
+
+        function limpiarExclusionPromedio() {
+            ticketsExcluirPromedio = 0;
+            excludedTicketFolios = new Set();
+            if (ticketsExcluirPromedioInput) ticketsExcluirPromedioInput.value = '0';
+            actualizarEstadoExclusionPromedio();
+            renderDashboard(obtenerDatosFiltrados());
+        }
+
+        function cargarFiltroMetodosPago() {
+            if (!paymentButtons) return;
+            const metodosDisponibles = [...new Set(mainData.map(d => String(d.metodoPago || "").trim()).filter(Boolean))]
+                .filter(m => m.toUpperCase() !== "CORTESIA, DONACION, DEGUSTACION");
+            const ordenPreferidoMetodos = [
+                "EFECTIVO",
+                "TARJETA DEBITO",
+                "TARJETA DE CREDITO",
+                "LIGA DE PAGO DÉBITO",
+                "LIGA DE PAGO CRÉDITO",
+                "TRANSFERENCIA",
+                "MEMBRESIAS",
+                "UBER",
+                "RAPPI",
+                "DIDI"
+            ];
+            const indicePreferido = new Map(ordenPreferidoMetodos.map((m, i) => [m.toUpperCase(), i]));
+            const metodos = metodosDisponibles.sort((a, b) => {
+                const ia = indicePreferido.has(a.toUpperCase()) ? indicePreferido.get(a.toUpperCase()) : Number.MAX_SAFE_INTEGER;
+                const ib = indicePreferido.has(b.toUpperCase()) ? indicePreferido.get(b.toUpperCase()) : Number.MAX_SAFE_INTEGER;
+                if (ia !== ib) return ia - ib;
+                return a.localeCompare(b, "es", { sensitivity: "base" });
+            });
+            allPaymentMethods = metodos;
+            selectedPaymentMethods = new Set();
+            paymentButtons.innerHTML = "";
+            metodos.forEach(metodo => {
+                const button = document.createElement("button");
+                button.type = "button";
+                button.dataset.metodoPago = metodo;
+                button.textContent = metodo;
+                button.className = "compact-filter-btn rounded-lg border font-medium transition-colors bg-white border-slate-300 text-slate-700 hover:bg-slate-100";
+                button.addEventListener("click", () => alternarMetodoPago(metodo));
+                paymentButtons.appendChild(button);
+            });
+            actualizarBotonesMetodosPago();
+            actualizarEstadoMetodosPago();
+        }
+
+        function alternarMetodoPago(metodo) {
+            if (selectedPaymentMethods.has(metodo)) selectedPaymentMethods.delete(metodo);
+            else selectedPaymentMethods.add(metodo);
+            actualizarBotonesMetodosPago();
+            actualizarEstadoMetodosPago();
+            aplicarFiltroMetodosPago();
+        }
+
+        function actualizarBotonesMetodosPago() {
+            document.querySelectorAll("#paymentButtons button[data-metodo-pago]").forEach(button => {
+                const activo = selectedPaymentMethods.has(button.dataset.metodoPago);
+                button.className = activo
+                    ? "compact-filter-btn rounded-lg border font-semibold transition-colors bg-emerald-600 border-emerald-600 text-white hover:bg-emerald-700"
+                    : "compact-filter-btn rounded-lg border font-medium transition-colors bg-white border-slate-300 text-slate-700 hover:bg-slate-100";
+                button.setAttribute("aria-pressed", activo ? "true" : "false");
+            });
+            if (btnTodosMetodosPago) {
+                const activa = allPaymentMethods.length > 0 && selectedPaymentMethods.size === allPaymentMethods.length;
+                btnTodosMetodosPago.className = activa
+                    ? "text-xs bg-emerald-600 text-white px-3 py-1.5 rounded-md border border-emerald-600"
+                    : "text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-md border border-slate-200";
+            }
+        }
+
+        function actualizarEstadoMetodosPago() {
+            if (!paymentFilterStatus) return;
+            paymentFilterStatus.textContent = selectedPaymentMethods.size === 0
+                ? `Sin selección específica · todos los métodos (${allPaymentMethods.length})`
+                : `${selectedPaymentMethods.size} de ${allPaymentMethods.length} métodos seleccionados`;
+        }
+
+        function seleccionarTodosMetodosPago() {
+            selectedPaymentMethods = new Set(allPaymentMethods);
+            actualizarBotonesMetodosPago();
+            actualizarEstadoMetodosPago();
+            aplicarFiltroMetodosPago();
+        }
+
+        function limpiarMetodosPago() {
+            selectedPaymentMethods = new Set();
+            actualizarBotonesMetodosPago();
+            actualizarEstadoMetodosPago();
+            aplicarFiltroMetodosPago();
+        }
+
+        function aplicarFiltroMetodosPago() {
+            if (!mainData.length) return;
+            renderDashboard(obtenerDatosFiltrados());
+        }
+
+        function todasLasFamilias() {
+            return new Set([...new Set(mainData.map(d => String(d.familia || "Sin Familia").trim()).filter(Boolean))]);
+        }
+
+        function alternarFamilia(familia) {
+            if (selectedFamilies.has(familia)) selectedFamilies.delete(familia);
+            else selectedFamilies.add(familia);
+            actualizarBotonesFamilias(); actualizarEstadoFamilias(); actualizarSugerenciasProductos(); aplicarFiltroProductos();
+        }
+
+        function seleccionarTodasFamilias() {
+            selectedFamilies = todasLasFamilias();
+            actualizarBotonesFamilias(); actualizarEstadoFamilias(); actualizarSugerenciasProductos(); aplicarFiltroProductos();
+        }
+
+        function limpiarFamilias() {
+            selectedFamilies = new Set();
+            actualizarBotonesFamilias();
+            actualizarEstadoFamilias();
+            actualizarSugerenciasProductos();
+            aplicarFiltroProductos();
+        }
+
+        function actualizarBotonesFamilias() {
+            document.querySelectorAll("#familyButtons button[data-familia]").forEach(button => {
+                const activo = selectedFamilies.has(button.dataset.familia);
+                button.className = activo ? "px-3 py-1.5 text-xs sm:text-sm font-semibold transition-colors bg-emerald-600 text-white hover:bg-emerald-700" : "px-3 py-1.5 text-xs sm:text-sm font-medium transition-colors text-slate-700 hover:bg-slate-100";
+                button.setAttribute("aria-pressed", activo ? "true" : "false");
+            });
+            const todo = document.getElementById('btnTodasFamilias');
+            if (todo) {
+                const total = todasLasFamilias().size;
+                const activa = total > 0 && selectedFamilies.size === total;
+                todo.className = activa ? "text-xs bg-emerald-600 text-white px-3 py-1.5 rounded-md border border-emerald-600" : "text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-md border border-slate-200";
+            }
+        }
+
+        function actualizarEstadoFamilias() {
+            if (!familyFilterStatus) return;
+            const total = todasLasFamilias().size;
+            familyFilterStatus.textContent = selectedFamilies.size === 0 ? `Sin selección específica · todas las familias (${total})` : `${selectedFamilies.size} de ${total} familias seleccionadas`;
+        }
+
+        function productosDisponiblesParaBusqueda() {
+            const termino = String(productSearch.value || "").trim().toUpperCase();
+            return allProductNames.filter(producto => {
+                if (selectedProducts.has(producto)) return false;
+                if (termino && !producto.toUpperCase().includes(termino)) return false;
+                if (selectedFamilies.size === 0) return true;
+                return mainData.some(d => String(d.descripcion || "").trim() === producto && selectedFamilies.has(String(d.familia || "Sin Familia").trim()));
+            });
+        }
+
+        function actualizarSugerenciasProductos() {
+            if (!productSuggestions) return;
+            const termino = String(productSearch.value || "").trim();
+            if (!termino) { productSuggestions.classList.add('hidden'); productSuggestions.innerHTML = ""; return; }
+            const resultados = productosDisponiblesParaBusqueda().slice(0, 30);
+            productSuggestions.innerHTML = resultados.length ? "" : '<div class="p-3 text-sm text-slate-400">No se encontraron productos.</div>';
+            resultados.forEach(producto => {
+                const option = document.createElement("button"); option.type = "button"; option.className = "w-full text-left px-3 py-2 text-sm text-slate-700 hover:bg-indigo-50 border-b border-slate-100 last:border-b-0"; option.textContent = producto;
+                option.addEventListener("click", () => seleccionarProducto(producto)); productSuggestions.appendChild(option);
+            });
+            productSuggestions.classList.remove('hidden');
+        }
+
+        function seleccionarProducto(producto) {
+            selectedProducts.add(producto); productSearch.value = ""; productSuggestions.classList.add('hidden'); actualizarEstadoProducto(); aplicarFiltroProductos();
+        }
+
+        function limpiarBusquedaProducto() { productSearch.value = ""; productSuggestions.classList.add('hidden'); }
+
+        function limpiarProductosSeleccionados() {
+            if (!selectedProducts.size) {
+                limpiarBusquedaProducto();
+                return;
+            }
+            selectedProducts.clear();
+            limpiarBusquedaProducto();
+            actualizarEstadoProducto();
+            aplicarFiltroProductos();
+        }
+
+        function quitarProducto(producto) { selectedProducts.delete(producto); actualizarEstadoProducto(); aplicarFiltroProductos(); }
+
+        function actualizarEstadoProducto() {
+            if (!productFilterStatus || !selectedProductChips) return;
+            selectedProductChips.innerHTML = "";
+            selectedProducts.forEach(producto => {
+                const chip = document.createElement("span"); chip.className = "inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs sm:text-sm";
+                chip.innerHTML = `<span>${escapeHtml(producto)}</span><button type="button" class="font-bold text-indigo-500 hover:text-indigo-800" title="Quitar ${escapeHtml(producto)}">×</button>`;
+                chip.querySelector("button").addEventListener("click", () => quitarProducto(producto)); selectedProductChips.appendChild(chip);
+            });
+            productFilterStatus.textContent = selectedProducts.size ? `${selectedProducts.size} producto${selectedProducts.size === 1 ? "" : "s"} seleccionado${selectedProducts.size === 1 ? "" : "s"}.` : "Sin productos específicos seleccionados.";
+        }
+
+        function aplicarFiltroProductos() { if (!mainData.length) return; actualizarEstadoProducto(); renderDashboard(obtenerDatosFiltrados()); }
+
+        function normalizarFecha(valor) {
+            const texto = String(valor || "").trim();
+            if (!texto) return "";
+
+            // ISO: 2026-01-03 o 2026-01-03T06:00:00.000Z
+            if (/^\d{4}-\d{2}-\d{2}/.test(texto)) {
+                return texto.substring(0, 10);
+            }
+
+            // Formato habitual de México: DD/MM/YYYY
+            const matchDMY = texto.match(/^(\d{1,2})[\\/.-](\d{1,2})[\\/.-](\d{4})$/);
+            if (matchDMY) {
+                const dd = matchDMY[1].padStart(2, "0");
+                const mm = matchDMY[2].padStart(2, "0");
+                const yyyy = matchDMY[3];
+                return `${yyyy}-${mm}-${dd}`;
+            }
+
+            // Respaldo para otros formatos reconocibles por el navegador
+            const fecha = new Date(texto);
+            if (Number.isNaN(fecha.getTime())) return "";
+
+            const yyyy = fecha.getFullYear();
+            const mm = String(fecha.getMonth() + 1).padStart(2, "0");
+            const dd = String(fecha.getDate()).padStart(2, "0");
+            return `${yyyy}-${mm}-${dd}`;
+        }
+
+        function formatearFecha(fecha) {
+            const partes = String(fecha || "").split("-");
+            return partes.length === 3
+                ? `${partes[2]}/${partes[1]}/${partes[0]}`
+                : String(fecha || "");
+        }
+
+        function configurarRangoFechas() {
+            if (!mainData.length) return;
+
+            const fechas = mainData
+                .map(d => normalizarFecha(d.fecha))
+                .filter(Boolean)
+                .sort();
+
+            if (!fechas.length) return;
+
+            const minFecha = fechas[0];
+            const maxFecha = fechas[fechas.length - 1];
+
+            fechaInicio.min = minFecha;
+            fechaInicio.max = maxFecha;
+            fechaFin.min = minFecha;
+            fechaFin.max = maxFecha;
+
+            fechaInicio.value = minFecha;
+            fechaFin.value = maxFecha;
+
+            selectedDateFrom = minFecha;
+            selectedDateTo = maxFecha;
+        }
+
+        function aplicarFiltroFechas() {
+            if (!mainData.length || !fechaInicio.value || !fechaFin.value) return;
+
+            const desde = normalizarFecha(fechaInicio.value);
+            const hasta = normalizarFecha(fechaFin.value);
+
+            if (!desde || !hasta) {
+                alert("Selecciona una fecha de inicio y una fecha final.");
+                return;
+            }
+
+            if (desde > hasta) {
+                alert("La fecha 'Desde' no puede ser posterior a la fecha 'Hasta'.");
+                return;
+            }
+
+            selectedDateFrom = desde;
+            selectedDateTo = hasta;
+
+            actualizarEstadoFiltro();
+            renderDashboard(obtenerDatosFiltrados());
+        }
+
+        function limpiarFiltroFechas() {
+            selectedDateFrom = "";
+            selectedDateTo = "";
+
+            if (mainData.length) {
+                configurarRangoFechas();
+                actualizarEstadoFiltro();
+                renderDashboard(obtenerDatosFiltrados());
+            }
+        }
+
+        function obtenerDatosFiltrados() {
+            return mainData.filter(d => {
+                const sucursal = String(d.sucursalNom || "").trim();
+                const pasaSucursal = selectedBranches.has(sucursal);
+
+                const fecha = normalizarFecha(d.fecha);
+                const pasaDesde = !selectedDateFrom || fecha >= selectedDateFrom;
+                const pasaHasta = !selectedDateTo || fecha <= selectedDateTo;
+
+                const familia = String(d.familia || "Sin Familia").trim();
+                const pasaFamilia = selectedFamilies.size === 0 || selectedFamilies.has(familia);
+
+                const descripcion = String(d.descripcion || "").trim();
+                const pasaProducto = selectedProducts.size === 0 || selectedProducts.has(descripcion);
+
+                const metodoPago = String(d.metodoPago || "").trim();
+                const pasaMetodoPago = selectedPaymentMethods.size === 0 || selectedPaymentMethods.has(metodoPago);
+
+                return pasaSucursal && pasaDesde && pasaHasta && pasaFamilia && pasaProducto && pasaMetodoPago;
+            });
+        }
+
+        function actualizarEstadoFiltro() {
+            if (!dateFilterStatus) return;
+
+            if (!mainData.length) {
+                dateFilterStatus.textContent = "Carga los datos para habilitar el rango.";
+                return;
+            }
+
+            if (!selectedDateFrom || !selectedDateTo) {
+                dateFilterStatus.textContent = "Mostrando todo el periodo cargado.";
+                return;
+            }
+
+            const registros = obtenerDatosFiltrados().length;
+            dateFilterStatus.textContent =
+                `Periodo: ${formatearFecha(selectedDateFrom)} al ${formatearFecha(selectedDateTo)} · ${registros.toLocaleString("es-MX")} registros.`;
+        }
+
+        function aplicarFiltroSucursales() {
+            if (!mainData.length) return;
+
+            actualizarEstadoFiltro();
+            renderDashboard(obtenerDatosFiltrados());
+        }
+
+    
+        // Al cambiar el tamaño recalculamos/cerramos el cuadro; al hacer scroll NO
+        // lo cerramos para permitir desplazar la lista de productos.
+        window.addEventListener("resize", cerrarInfoFamilia);
+</script>
+</body>
+</html>
