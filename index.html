@@ -189,8 +189,8 @@
             <div class="easter-egg-icon" aria-hidden="true">✨</div>
             <div class="text-xs font-semibold uppercase tracking-[0.18em] text-indigo-600 mb-2">Pequeña sorpresa</div>
             <h2 id="easterEggTitle" class="text-xl font-bold text-slate-900">Encontraste mi pequeña firma.</h2>
-            <p class="text-sm text-slate-500 mt-3">Hecho con café, datos y ganas de que esto quedara bien.</p>
-            <p class="text-sm font-semibold text-slate-700 mt-4">— Angelito</p>
+            <p class="text-sm text-slate-500 mt-3">Hecho con café, datos y demasiadas ganas de que esto quedara bien.</p>
+            <p class="text-sm font-semibold text-slate-700 mt-4">— Tu creador</p>
             <button type="button" id="closeEasterEgg" class="mt-6 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition-colors">Cerrar</button>
         </div>
     </div>
@@ -458,7 +458,7 @@
                 <div class="chart-container"><canvas id="chartDias"></canvas></div>
             </div>
             <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
-                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-1">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-1 pr-10">
                     <div>
                         <h3 class="text-lg font-semibold text-slate-800">Ingresos por Día de la Semana</h3>
                         <p id="diaSemanaDescripcion" class="text-sm text-slate-500 mt-1">Suma/promedio de los ingresos por cada día de la semana.</p>
@@ -474,8 +474,19 @@
                 <div class="chart-container"><canvas id="chartDiasSemana"></canvas></div>
             </div>
             <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
-                <h3 class="text-lg font-semibold text-slate-800 mb-1">Ventas por Hora del Día</h3>
-                <p class="text-sm text-slate-500 mb-4">Ingreso generado por hora del día.</p>
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-1 pr-10">
+                    <div>
+                        <h3 class="text-lg font-semibold text-slate-800">Ventas por Hora del Día</h3>
+                        <p id="horaDescripcion" class="text-sm text-slate-500 mt-1">Suma/promedio de los ingresos por cada hora del día.</p>
+                    </div>
+                    <label class="flex items-center gap-2 text-sm font-medium text-slate-700 shrink-0">
+                        Ver
+                        <select id="horaModo" class="border border-slate-300 rounded-lg shadow-sm py-2 px-3 bg-white focus:ring-indigo-500 focus:border-indigo-500">
+                            <option value="total">Total</option>
+                            <option value="promedio">Promedio</option>
+                        </select>
+                    </label>
+                </div>
                 <div class="chart-container"><canvas id="chartHoras"></canvas></div>
             </div>
         </section>
@@ -487,8 +498,9 @@
                 <p class="text-sm text-slate-500 mb-4">Cantidad de pedidos de Call Center registrados por sucursal.</p>
                 <div class="chart-container tall sucursal-compact"><canvas id="chartCallCenter"></canvas></div>
             </div>
-            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 overflow-hidden flex flex-col lg:w-1/2">
+            <div class="relative bg-white rounded-xl shadow-sm border border-slate-200 p-5 overflow-hidden flex flex-col lg:w-1/2">
                 <h3 class="text-lg font-semibold text-slate-800 mb-1">Ingresos Call Center por Sucursal</h3>
+                 <button type="button" class="absolute top-4 right-4 z-10 inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 bg-white/95 hover:bg-slate-50 text-slate-500 hover:text-slate-700 shadow-sm transition-colors" title="Descargar tabla" aria-label="Descargar tabla" data-table-download="tablaCallCenterBody">⇩</button>
                 <p class="text-sm text-slate-500 mb-4">Resumen de pedidos, ingresos y ticket promedio de Call Center por sucursal.</p>
                 <div class="overflow-y-auto max-h-[420px]">
                     <table class="w-full text-sm text-left text-slate-600">
@@ -538,8 +550,9 @@
         </div>
 
         <section class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 overflow-hidden">
+            <div class="relative bg-white rounded-xl shadow-sm border border-slate-200 p-5 overflow-hidden">
                 <h3 id="tituloUnidadesProductos" class="text-lg font-semibold text-slate-800 mb-1">Top 10 - Unidades Vendidas por Producto</h3>
+                 <button type="button" class="absolute top-4 right-4 z-10 inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 bg-white/95 hover:bg-slate-50 text-slate-500 hover:text-slate-700 shadow-sm transition-colors" title="Descargar tabla" aria-label="Descargar tabla" data-table-download="tablaUnidadesProductosBody">⇩</button>
                 <p class="text-sm text-slate-500 mb-4">Productos con mayor cantidad de unidades vendidas.</p>
                 <div class="overflow-x-auto overflow-y-auto max-h-[420px]">
                     <table class="w-full text-sm text-left text-slate-600">
@@ -565,8 +578,9 @@
 
         <!-- Cortesías, donaciones y degustaciones -->
         <section class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 overflow-hidden">
+            <div class="relative bg-white rounded-xl shadow-sm border border-slate-200 p-5 overflow-hidden">
                 <h3 class="text-lg font-semibold text-slate-800 mb-1">Productos de Cortesía, Donación y Degustación</h3>
+                 <button type="button" class="absolute top-4 right-4 z-10 inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 bg-white/95 hover:bg-slate-50 text-slate-500 hover:text-slate-700 shadow-sm transition-colors" title="Descargar tabla" aria-label="Descargar tabla" data-table-download="tablaMermaProductosBody">⇩</button>
                 <p class="text-sm text-slate-500 mb-4">Productos registrados como Cortesía, Donación y Degustación, agrupados por producto y ordenados por unidades.</p>
                 <div class="overflow-x-auto overflow-y-auto max-h-[420px]">
                     <table class="w-full text-sm text-left text-slate-600">
@@ -592,8 +606,9 @@
 
         <!-- Tablas de promociones y vendedores -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 overflow-hidden flex flex-col">
+            <div class="relative bg-white rounded-xl shadow-sm border border-slate-200 p-5 overflow-hidden flex flex-col">
                 <h3 class="text-lg font-semibold text-slate-800 mb-1">Ingresos por Promoción</h3>
+                 <button type="button" class="absolute top-4 right-4 z-10 inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 bg-white/95 hover:bg-slate-50 text-slate-500 hover:text-slate-700 shadow-sm transition-colors" title="Descargar tabla" aria-label="Descargar tabla" data-table-download="tablaPromocionesBody">⇩</button>
                 <p class="text-sm text-slate-500 mb-4">Ingresos acumulados y cantidad de tickets asociados a cada promoción.</p>
                 <div class="overflow-y-auto max-h-[420px]">
                     <table class="w-full text-sm text-left text-slate-600">
@@ -605,8 +620,9 @@
                     </table>
                 </div>
             </div>
-            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 overflow-hidden flex flex-col">
+            <div class="relative bg-white rounded-xl shadow-sm border border-slate-200 p-5 overflow-hidden flex flex-col">
                 <h3 class="text-lg font-semibold text-slate-800 mb-1">Ingresos por Vendedor</h3>
+                 <button type="button" class="absolute top-4 right-4 z-10 inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 bg-white/95 hover:bg-slate-50 text-slate-500 hover:text-slate-700 shadow-sm transition-colors" title="Descargar tabla" aria-label="Descargar tabla" data-table-download="tablaVendedoresBody">⇩</button>
                 <p class="text-sm text-slate-500 mb-4">Ingresos, tickets y ticket promedio generados por cada vendedor.</p>
                 <div class="overflow-y-auto max-h-[420px]">
                     <table class="w-full text-sm text-left text-slate-600">
@@ -622,13 +638,15 @@
 
         <!-- Top Tablas y Productos -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 overflow-y-auto max-h-[400px]">
-                <h3 class="text-lg font-semibold text-slate-800 mb-1">Top Clientes</h3>
+            <div class="relative bg-white rounded-xl shadow-sm border border-slate-200 p-5 overflow-y-auto max-h-[400px]">
+                <h3 class="text-lg font-semibold text-slate-800 mb-1 pr-10">Top Clientes</h3>
+                <button type="button" class="absolute top-4 right-4 z-10 inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 bg-white/95 hover:bg-slate-50 text-slate-500 hover:text-slate-700 shadow-sm transition-colors" title="Descargar tabla" aria-label="Descargar tabla" data-list-download="listClientesNormales">⇩</button>
                 <p class="text-sm text-slate-500 mb-4">Clientes con mayor monto de compra acumulado.</p>
                 <ul id="listClientesNormales" class="divide-y divide-slate-100"></ul>
             </div>
-            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 overflow-y-auto max-h-[400px]">
-                <h3 class="text-lg font-semibold text-slate-800 mb-1">Top Supervisores</h3>
+            <div class="relative bg-white rounded-xl shadow-sm border border-slate-200 p-5 overflow-y-auto max-h-[400px]">
+                <h3 class="text-lg font-semibold text-slate-800 mb-1 pr-10">Top Supervisores</h3>
+                <button type="button" class="absolute top-4 right-4 z-10 inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 bg-white/95 hover:bg-slate-50 text-slate-500 hover:text-slate-700 shadow-sm transition-colors" title="Descargar tabla" aria-label="Descargar tabla" data-list-download="listSupervisores">⇩</button>
                 <p class="text-sm text-slate-500 mb-4">Ventas netas acumuladas por zona.</p>
                 <ul id="listSupervisores" class="divide-y divide-slate-100"></ul>
             </div>
@@ -778,6 +796,8 @@
         let ticketsExcluirPromedio = 0;
         let excludedTicketFolios = new Set();
         let modoDiaSemana = 'total';
+        let modoHora = 'total';
+        let chartExportData = {};
 
         const fechaInicio = document.getElementById('fechaInicio');
         const fechaFin = document.getElementById('fechaFin');
@@ -890,6 +910,13 @@
             diaSemanaModo.addEventListener('change', () => {
                 modoDiaSemana = diaSemanaModo.value === 'promedio' ? 'promedio' : 'total';
                 renderGraficaDiasSemana();
+            });
+        }
+        const horaModo = document.getElementById('horaModo');
+        if (horaModo) {
+            horaModo.addEventListener('change', () => {
+                modoHora = horaModo.value === 'promedio' ? 'promedio' : 'total';
+                renderGraficaHoras();
             });
         }
         if (btnTodosMetodosPago) btnTodosMetodosPago.addEventListener('click', seleccionarTodosMetodosPago);
@@ -1131,7 +1158,7 @@
         const pastelColors = ['#6366f1', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#f97316', '#ec4899', '#14b8a6', '#64748b'];
 
         function buildCharts(data) {
-            const porSucursal = {}, porDia = {}, porHora = {}, porSupervisor = {}, porProducto = {}, clienteNormal = {}, porFamilia = {};
+            const porSucursal = {}, porDia = {}, porHora = {}, diasHora = {}, porSupervisor = {}, porProducto = {}, clienteNormal = {}, porFamilia = {};
             const porCallCenter = {}, porVendedor = {}, porPromocion = {}, porMetodoPago = {}, unidadesProducto = {};
             const productosResumen = {};
             const ticketsSucursal = {}, ticketsVendedor = {}, ticketsPromocion = {};
@@ -1152,6 +1179,9 @@
                 porSucursal[suc] = (porSucursal[suc] || 0) + d.importe;
                 porDia[d.fecha] = (porDia[d.fecha] || 0) + d.importe;
                 porHora[d.hora] = (porHora[d.hora] || 0) + d.importe;
+                if (!diasHora[d.hora]) diasHora[d.hora] = new Set();
+                const fechaHora = normalizarFecha(d.fecha);
+                if (fechaHora) diasHora[d.hora].add(fechaHora);
                 porSupervisor[d.supervisor] = (porSupervisor[d.supervisor] || 0) + d.importe;
                 porFamilia[d.familia] = (porFamilia[d.familia] || 0) + d.importe;
                 porProducto[d.descripcion] = (porProducto[d.descripcion] || 0) + d.importe;
@@ -1244,7 +1274,13 @@
             createChart('chartTicketsSucursal','bar',sucLabelsAZ,branchTicketsAZ,'Tickets');
             createChart('chartTicketPromSucursal','bar',sucLabelsAZ,branchAvgAZ,'Ticket Promedio ($)');
             const dias=Object.entries(porDia).sort((a,b)=>a[0].localeCompare(b[0])); createChart('chartDias','line',dias.map(x=>x[0]),dias.map(x=>x[1]),'Ventas Diarias ($)');
-            const horas=Array.from({length:14},(_,i)=>i+8); createChart('chartHoras','bar',horas.map(h=>`${h%12||12}:00 ${h<12?'AM':'PM'}`),horas.map(h=>porHora[h]||0),'Ventas por Hora ($)');
+            const horas=Array.from({length:14},(_,i)=>i+8);
+            window.__horasData = horas.map(h => [
+                `${h%12||12}:00 ${h<12?'AM':'PM'}`,
+                porHora[h] || 0,
+                diasHora[h]?.size || 0
+            ]);
+            renderGraficaHoras();
             const ccSorted=Object.entries(porCallCenter).map(([s,i])=>{
                 const n = ticketsPromedioCallCenter[s]?.size || 0;
                 return {sucursal:nombreSucursalGrafica(s,sucursalDisplay[s] || s),sucursalNom:s,pedidos:i.pedidos.size,ingresos:i.ingresos,promedio:n ? (promedioCallCenter[s] || 0) / n : 0};
@@ -1366,6 +1402,8 @@
         function createChart(canvasId, type, labels, data, label) {
             if (chartInstances[canvasId]) chartInstances[canvasId].destroy();
             const canvas = document.getElementById(canvasId); if (!canvas) return;
+            chartExportData[canvasId] = { labels: [...labels], data: [...data], label };
+            ensureChartDownloadButton(canvasId);
             const ctx = canvas.getContext('2d');
             const isBar = type === 'bar';
             // Las gráficas de barras se muestran en formato vertical:
@@ -1434,6 +1472,84 @@
             });
         }
 
+        function csvEscape(value) {
+            const text = String(value ?? '');
+            return `"${text.replace(/"/g, '""')}"`;
+        }
+
+        function descargarCSV(nombreArchivo, headers, rows) {
+            const csv = [headers, ...rows]
+                .map(row => row.map(csvEscape).join(','))
+                .join('\r\n');
+            const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = nombreArchivo;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+        }
+
+        function ensureChartDownloadButton(canvasId) {
+            const canvas = document.getElementById(canvasId);
+            const chartContainer = canvas?.closest('.chart-container');
+            if (!chartContainer) return;
+            const card = chartContainer.parentNode;
+            if (!card || card.querySelector(`button[data-download-chart="${canvasId}"]`)) return;
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.dataset.downloadChart = canvasId;
+            button.className = 'inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 bg-white/95 hover:bg-slate-50 text-slate-500 hover:text-slate-700 shadow-sm transition-colors';
+            button.title = 'Descargar la información de esta gráfica como tabla CSV';
+            button.setAttribute('aria-label', 'Descargar tabla');
+            button.innerHTML = '⇩';
+            button.addEventListener('click', () => descargarDatosGrafica(canvasId));
+            card.style.position = 'relative';
+            const modeSelect = card.querySelector('select[id$="Modo"]');
+            if (modeSelect) {
+                const header = modeSelect.closest('label')?.parentElement;
+                if (header) {
+                    header.classList.add('relative', 'pr-10');
+                    const label = modeSelect.closest('label');
+                    if (label) label.classList.add('mr-1');
+                    header.appendChild(button);
+                    button.classList.add('absolute', 'right-0', 'top-0');
+                    return;
+                }
+            }
+            button.classList.add('absolute', 'top-4', 'right-4', 'z-10');
+            card.appendChild(button);
+        }
+
+        function descargarDatosGrafica(canvasId) {
+            const exportData = chartExportData[canvasId];
+            if (!exportData) {
+                alert('No hay datos disponibles para descargar de esta gráfica.');
+                return;
+            }
+            const rows = exportData.labels.map((categoria, i) => [categoria, exportData.data[i]]);
+            const nombre = (document.querySelector(`#${canvasId}`)?.closest('.bg-white')?.querySelector('h3')?.textContent || canvasId)
+                .trim().replace(/[^a-z0-9áéíóúñü]+/gi, '_').replace(/^_+|_+$/g, '');
+            descargarCSV(`${nombre || canvasId}.csv`, ['Categoría', exportData.label], rows);
+        }
+
+        function renderGraficaHoras() {
+            const datos = Array.isArray(window.__horasData) ? window.__horasData : [];
+            const labels = datos.map(x => x[0]);
+            const values = datos.map(x => {
+                const total = x[1];
+                const dias = x[2];
+                return modoHora === 'promedio' ? (dias ? total / dias : 0) : total;
+            });
+            const descripcion = document.getElementById('horaDescripcion');
+            if (descripcion) descripcion.textContent = modoHora === 'promedio'
+                ? 'Promedio de ingreso por día para cada hora del día en el periodo seleccionado.'
+                : 'Suma de los ingresos por cada hora del día en el periodo seleccionado.';
+            createChart('chartHoras', 'bar', labels, values, modoHora === 'promedio' ? 'Promedio por día ($)' : 'Ingresos ($)');
+        }
+
         function renderGraficaDiasSemana() {
             const datos = Array.isArray(window.__diasSemanaData) ? window.__diasSemanaData : [];
             const labels = datos.map(x => x[0]);
@@ -1448,6 +1564,52 @@
                 : 'Suma de los ingresos por cada día de la semana en el periodo seleccionado.';
             createChart('chartDiasSemana', 'bar', labels, values, modoDiaSemana === 'promedio' ? 'Promedio ($)' : 'Ingresos ($)');
         }
+
+        function descargarTablaDesdeDOM(tbodyId) {
+            const tbody = document.getElementById(tbodyId);
+            const table = tbody?.closest('table');
+            if (!table) return;
+            const rows = [];
+            table.querySelectorAll('tr').forEach(tr => {
+                const cells = [...tr.querySelectorAll('th, td')].map(cell => cell.innerText.trim());
+                if (cells.length) rows.push(cells);
+            });
+            if (rows.length < 2) {
+                alert('No hay datos disponibles para descargar.');
+                return;
+            }
+            const nombre = table.closest('.bg-white')?.querySelector('h3')?.textContent
+                ?.trim().replace(/[^a-z0-9áéíóúñü]+/gi, '_').replace(/^_+|_+$/g, '') || tbodyId;
+            descargarCSV(`${nombre}.csv`, rows[0], rows.slice(1));
+        }
+
+        document.querySelectorAll('[data-table-download]').forEach(button => {
+            button.addEventListener('click', () => descargarTablaDesdeDOM(button.dataset.tableDownload));
+        });
+
+        function descargarListaDesdeDOM(listId) {
+            const ul = document.getElementById(listId);
+            if (!ul) return;
+            const rows = [['#', ul.id === 'listClientesNormales' ? 'Cliente' : 'Supervisor', 'Ventas ($)']];
+            ul.querySelectorAll('li').forEach((li, index) => {
+                const spans = li.querySelectorAll('span');
+                if (spans.length < 2) return;
+                const nombre = spans[0].innerText.replace(/^#\d+\s*/, '').trim();
+                const importe = spans[1].innerText.replace(/^\$/, '').trim();
+                rows.push([String(index + 1), nombre, importe]);
+            });
+            if (rows.length < 2) {
+                alert('No hay datos disponibles para descargar.');
+                return;
+            }
+            const titulo = ul.closest('.bg-white')?.querySelector('h3')?.textContent?.trim() || listId;
+            const nombre = titulo.replace(/[^a-z0-9áéíóúñü]+/gi, '_').replace(/^_+|_+$/g, '');
+            descargarCSV(`${nombre}.csv`, rows[0], rows.slice(1));
+        }
+
+        document.querySelectorAll('[data-list-download]').forEach(button => {
+            button.addEventListener('click', () => descargarListaDesdeDOM(button.dataset.listDownload));
+        });
 
         function renderList(elementId, sortedData) {
             const ul = document.getElementById(elementId);
