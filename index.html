@@ -177,12 +177,45 @@
         .easter-egg-card { width: min(420px,100%); background: rgba(255,255,255,.98); border: 1px solid #e2e8f0; border-radius: 22px; box-shadow: 0 28px 80px rgba(15,23,42,.24); padding: 28px; text-align: center; transform: translateY(10px) scale(.98); transition: transform .3s cubic-bezier(.22,1,.36,1); }
         .easter-egg-overlay.show .easter-egg-card { transform: translateY(0) scale(1); }
         .easter-egg-icon { width: 64px; height: 64px; margin: 0 auto 14px; display: grid; place-items: center; border-radius: 18px; background: linear-gradient(135deg,#eef2ff,#f5f3ff); font-size: 30px; }
+        /* ===== Refinamiento visual del dashboard ===== */
+        .advanced-filter-shell{position:relative;border:1px solid #c7d2fe;background:linear-gradient(135deg,#fff 0%,#f8faff 58%,#eef2ff 100%);box-shadow:0 4px 18px rgba(79,70,229,.07);transition:border-color .25s ease,box-shadow .25s ease,transform .25s ease}
+        .advanced-filter-shell::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(180deg,#6366f1,#8b5cf6);border-radius:14px 0 0 14px}
+        .advanced-filter-shell:hover,.advanced-filter-shell.is-open{border-color:#a5b4fc;box-shadow:0 9px 26px rgba(79,70,229,.10)}
+        .advanced-filter-toggle{min-height:72px}
+        .advanced-filter-badge{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:#eef2ff;color:#4338ca;border:1px solid #c7d2fe;font-size:11px;font-weight:700;letter-spacing:.02em}
+        .advanced-filter-badge.active{background:#e0e7ff;color:#3730a3;border-color:#a5b4fc}
+        .advanced-filter-action{display:inline-flex;align-items:center;gap:7px;padding:8px 12px;border-radius:10px;background:#4f46e5;color:#fff;box-shadow:0 4px 10px rgba(79,70,229,.18);transition:background .2s ease,transform .2s ease,box-shadow .2s ease}
+        .advanced-filter-action:hover{background:#4338ca;transform:translateY(-1px);box-shadow:0 7px 14px rgba(79,70,229,.22)}
+        .dashboard-section-kicker{display:flex;align-items:center;gap:10px;margin:4px 0 12px;color:#64748b;font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase}
+        .dashboard-section-kicker::after{content:"";height:1px;flex:1;background:#e2e8f0}
+        .dashboard-card{transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease}
+        .dashboard-card:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(15,23,42,.07);border-color:#d5ddea}
+        .kpi-card{position:relative;overflow:hidden;transition:transform .22s ease,box-shadow .22s ease}
+        .kpi-card:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(15,23,42,.07)}
+        .kpi-icon{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:16px}
+        .table-row-hover tbody tr{transition:background-color .18s ease}
+        .table-row-hover tbody tr:hover{background:#f8fafc}
+         .scroll-progress{position:fixed;left:0;top:0;height:3px;width:0;z-index:500;background:linear-gradient(90deg,#4f46e5,#8b5cf6,#10b981);box-shadow:0 1px 8px rgba(79,70,229,.22);transition:width .08s linear}
+        .back-to-filters{position:fixed;right:22px;bottom:22px;z-index:450;display:flex;align-items:center;gap:8px;padding:10px 14px;border:1px solid #c7d2fe;border-radius:999px;background:rgba(255,255,255,.94);color:#4338ca;font-size:12px;font-weight:800;letter-spacing:.01em;box-shadow:0 10px 28px rgba(15,23,42,.12);backdrop-filter:blur(10px);opacity:0;pointer-events:none;transform:translateY(10px) scale(.96);transition:opacity .22s ease,transform .22s ease,box-shadow .22s ease,background .22s ease}
+        .back-to-filters.show{opacity:1;pointer-events:auto;transform:translateY(0) scale(1)}
+        .back-to-filters:hover{background:#eef2ff;box-shadow:0 14px 32px rgba(79,70,229,.18);transform:translateY(-1px) scale(1.01)}
+        .back-to-filters span:first-child{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#eef2ff;font-size:15px;line-height:1}
+        @media (max-width:640px){.back-to-filters{right:14px;bottom:14px;padding:9px 12px}.back-to-filters span:last-child{display:none}}
+        .header-status{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border:1px solid #dbe4f0;background:#ffffffb8;backdrop-filter:blur(8px);border-radius:999px;font-size:11px;font-weight:700;color:#475569}
+        .header-status .dot{width:7px;height:7px;border-radius:50%;background:#94a3b8}.header-status.ready .dot{background:#10b981;box-shadow:0 0 0 4px rgba(16,185,129,.12)}
+        @media (max-width:640px){.advanced-filter-toggle{min-height:66px}.advanced-filter-action{padding:7px 10px}}
+
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
         }
     </style>
 </head>
 <body class="text-slate-800">
+    <div id="scrollProgress" class="scroll-progress" aria-hidden="true"></div>
+    <button type="button" id="backToFilters" class="back-to-filters" aria-label="Volver a los filtros" title="Volver a los filtros">
+        <span aria-hidden="true">↑</span>
+        <span>Filtros</span>
+    </button>
 
     <div id="easterEggOverlay" class="easter-egg-overlay" aria-hidden="true">
         <div class="easter-egg-card" role="dialog" aria-modal="true" aria-labelledby="easterEggTitle">
@@ -217,8 +250,14 @@
     <div class="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
         <!-- Encabezado y Conexión -->
         <div class="filter-card bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 mb-5">
-            <h1 class="text-xl sm:text-2xl font-bold text-slate-900 mb-1">Análisis de Ventas</h1>
-            <p class="text-xs sm:text-sm text-slate-500 mb-4">Usa los filtros para enfocar el análisis.</p>
+            <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-4">
+                <div>
+                    <div class="text-[10px] font-extrabold uppercase tracking-[0.18em] text-indigo-600 mb-1">Análisis comercial</div>
+                    <h1 class="text-xl sm:text-2xl font-bold text-slate-900 mb-1">Análisis de Ventas</h1>
+                    <p class="text-xs sm:text-sm text-slate-500">Usa los filtros para enfocar el análisis.</p>
+                </div>
+                <span id="dashboardStatus" class="header-status"><span class="dot"></span><span>Esperando datos</span></span>
+            </div>
             
             <div class="space-y-5">
                 <!-- Supervisores arriba, ocupando todo el ancho -->
@@ -278,18 +317,20 @@
         </div>
 
         <!-- Filtros secundarios colapsables -->
-        <section id="advancedFilters" class="bg-white rounded-xl shadow-sm border border-slate-200 mb-5 overflow-hidden">
+        <section id="advancedFilters" class="advanced-filter-shell rounded-xl mb-5 overflow-hidden">
             <button type="button" id="advancedFiltersToggle" aria-expanded="false" aria-controls="advancedFiltersContent"
-                    class="w-full cursor-pointer px-4 py-3 flex items-center justify-between gap-3 hover:bg-slate-50 transition-colors text-left">
-                <div class="flex items-center gap-3">
-                    <span class="advanced-settings-icon w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center text-sm">⚙️</span>
-                    <div>
-                        <h2 class="text-sm font-semibold text-slate-800">Filtros avanzados</h2>
-                        <p class="text-xs text-slate-500">Fechas, familias y producto específico</p>
+                    class="advanced-filter-toggle w-full cursor-pointer px-4 sm:px-5 py-3 flex items-center justify-between gap-4 hover:bg-white/40 transition-colors text-left">
+                <div class="flex items-center gap-3 min-w-0">
+                    <span class="advanced-settings-icon w-10 h-10 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center text-base shrink-0">⚙️</span>
+                    <div class="min-w-0">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h2 class="text-sm font-bold text-slate-900">Filtros avanzados</h2>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-0.5">Fechas · familias · productos · métodos de pago</p>
                     </div>
                 </div>
-                <span class="flex items-center gap-2 text-xs font-medium text-slate-500">
-                    <span id="advancedFiltersLabel">Mostrar</span>
+                <span class="advanced-filter-action shrink-0 text-xs font-bold">
+                    <span id="advancedFiltersLabel">Mostrar filtros</span>
                     <span class="advanced-chevron text-base leading-none">⌄</span>
                 </span>
             </button>
@@ -408,34 +449,48 @@
             </div>
         </section>
 
+        <div class="dashboard-section-kicker">Resumen general</div>
         <!-- Indicadores Clave (KPIs) -->
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
             <div class="kpi-card bg-white rounded-xl shadow-sm border border-slate-200 p-5 border-l-4 border-l-emerald-500">
-                <p class="text-sm font-medium text-slate-500 uppercase tracking-wider">Ventas Totales</p>
-                <p class="text-2xl font-bold text-slate-800 mt-2" id="kpiVentasTotales">$0.00</p>
+                <div class="flex items-start justify-between gap-3">
+                    <div><p class="text-[11px] font-extrabold text-slate-500 uppercase tracking-[0.12em]">Ventas Totales</p>
+                    <p class="text-2xl font-bold text-slate-800 mt-2" id="kpiVentasTotales">$0.00</p></div>
+                    <span class="kpi-icon bg-emerald-50 text-emerald-600">↗</span>
+                </div>
             </div>
             <div class="kpi-card bg-white rounded-xl shadow-sm border border-slate-200 p-5 border-l-4 border-l-blue-500">
-                <p class="text-sm font-medium text-slate-500 uppercase tracking-wider">Total de Tickets</p>
-                <p class="text-2xl font-bold text-slate-800 mt-2" id="kpiTickets">0</p>
+                <div class="flex items-start justify-between gap-3">
+                    <div><p class="text-[11px] font-extrabold text-slate-500 uppercase tracking-[0.12em]">Total de Tickets</p>
+                    <p class="text-2xl font-bold text-slate-800 mt-2" id="kpiTickets">0</p></div>
+                    <span class="kpi-icon bg-blue-50 text-blue-600">#</span>
+                </div>
             </div>
             <div class="kpi-card bg-white rounded-xl shadow-sm border border-slate-200 p-5 border-l-4 border-l-amber-500">
-                <p class="text-sm font-medium text-slate-500 uppercase tracking-wider">Pedidos Call Center</p>
-                <p class="text-2xl font-bold text-slate-800 mt-2" id="kpiCallCenter">0</p>
+                <div class="flex items-start justify-between gap-3">
+                    <div><p class="text-[11px] font-extrabold text-slate-500 uppercase tracking-[0.12em]">Pedidos Call Center</p>
+                    <p class="text-2xl font-bold text-slate-800 mt-2" id="kpiCallCenter">0</p></div>
+                    <span class="kpi-icon bg-amber-50 text-amber-600">☎</span>
+                </div>
             </div>
             <div class="kpi-card bg-white rounded-xl shadow-sm border border-slate-200 p-5 border-l-4 border-l-purple-500">
-                <p class="text-sm font-medium text-slate-500 uppercase tracking-wider">Ticket Promedio</p>
-                <p class="text-2xl font-bold text-slate-800 mt-2" id="kpiPromedio">$0.00</p>
+                <div class="flex items-start justify-between gap-3">
+                    <div><p class="text-[11px] font-extrabold text-slate-500 uppercase tracking-[0.12em]">Ticket Promedio</p>
+                    <p class="text-2xl font-bold text-slate-800 mt-2" id="kpiPromedio">$0.00</p></div>
+                    <span class="kpi-icon bg-purple-50 text-purple-600">◫</span>
+                </div>
             </div>
         </div>
 
+        <div class="dashboard-section-kicker">Distribución comercial</div>
         <!-- Resumen visual: primero contexto general, después detalle -->
         <section class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6 w-full">
-            <div class="chart-card-animate bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+            <div class="dashboard-card chart-card-animate bg-white rounded-xl shadow-sm border border-slate-200 p-5">
                 <h3 class="text-lg font-semibold text-slate-800 mb-1">Ventas por Familia de Producto</h3>
                 <p class="text-sm text-slate-500 mb-4">Distribución de las ventas netas acumuladas por familia de producto.</p>
                 <div class="chart-container family-chart w-full"><canvas id="chartFamilias"></canvas></div>
             </div>
-            <div class="chart-card-animate bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+            <div class="dashboard-card chart-card-animate bg-white rounded-xl shadow-sm border border-slate-200 p-5">
                 <h3 class="text-lg font-semibold text-slate-800 mb-1">Ingresos por Método de Pago</h3>
                 <p class="text-sm text-slate-500 mb-4">Distribución de los ingresos según el método de pago.</p>
                 <div class="chart-container family-chart w-full"><canvas id="chartMetodosPago"></canvas></div>
@@ -443,21 +498,22 @@
         </section>
 
         <section class="space-y-6 mb-6 w-full">
-            <div class="chart-card-animate bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+            <div class="dashboard-card chart-card-animate bg-white rounded-xl shadow-sm border border-slate-200 p-5">
                 <h3 class="text-lg font-semibold text-slate-800 mb-1">Ventas por Sucursal</h3>
                 <p class="text-sm text-slate-500 mb-4">Monto total de ventas netas generado por cada sucursal.</p>
                 <div class="chart-container tall sucursal-compact"><canvas id="chartSucursales"></canvas></div>
             </div>
         </section>
 
+        <div class="dashboard-section-kicker">Evolución temporal</div>
         <!-- Evolución temporal -->
         <section class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+            <div class="dashboard-card bg-white rounded-xl shadow-sm border border-slate-200 p-5">
                 <h3 class="text-lg font-semibold text-slate-800 mb-1">Ventas por Día</h3>
                 <p class="text-sm text-slate-500 mb-4">Evolución de las ventas por cada día del periodo seleccionado.</p>
                 <div class="chart-container"><canvas id="chartDias"></canvas></div>
             </div>
-            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+            <div class="dashboard-card bg-white rounded-xl shadow-sm border border-slate-200 p-5">
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-1 pr-10">
                     <div>
                         <h3 class="text-lg font-semibold text-slate-800">Ingresos por Día de la Semana</h3>
@@ -473,7 +529,7 @@
                 </div>
                 <div class="chart-container"><canvas id="chartDiasSemana"></canvas></div>
             </div>
-            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+            <div class="dashboard-card bg-white rounded-xl shadow-sm border border-slate-200 p-5">
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-1 pr-10">
                     <div>
                         <h3 class="text-lg font-semibold text-slate-800">Ventas por Hora del Día</h3>
@@ -491,19 +547,20 @@
             </div>
         </section>
 
+        <div class="dashboard-section-kicker">Call Center</div>
         <!-- Call Center -->
         <section class="space-y-6 mb-6">
-            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+            <div class="dashboard-card bg-white rounded-xl shadow-sm border border-slate-200 p-5">
                 <h3 class="text-lg font-semibold text-slate-800 mb-1">Pedidos Call Center por Sucursal</h3>
                 <p class="text-sm text-slate-500 mb-4">Cantidad de pedidos de Call Center registrados por sucursal.</p>
                 <div class="chart-container tall sucursal-compact"><canvas id="chartCallCenter"></canvas></div>
             </div>
-            <div class="relative bg-white rounded-xl shadow-sm border border-slate-200 p-5 overflow-hidden flex flex-col lg:w-1/2">
+            <div class="dashboard-card relative bg-white rounded-xl shadow-sm border border-slate-200 p-5 overflow-hidden flex flex-col lg:w-1/2">
                 <h3 class="text-lg font-semibold text-slate-800 mb-1">Ingresos Call Center por Sucursal</h3>
                  <button type="button" class="absolute top-4 right-4 z-10 inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 bg-white/95 hover:bg-slate-50 text-slate-500 hover:text-slate-700 shadow-sm transition-colors" title="Descargar tabla" aria-label="Descargar tabla" data-table-download="tablaCallCenterBody">⇩</button>
                 <p class="text-sm text-slate-500 mb-4">Resumen de pedidos, ingresos y ticket promedio de Call Center por sucursal.</p>
                 <div class="overflow-y-auto max-h-[420px]">
-                    <table class="w-full text-sm text-left text-slate-600">
+                    <table class="w-full text-sm text-left text-slate-600 table-row-hover">
                         <thead class="text-xs text-slate-700 uppercase bg-slate-100 sticky top-0 z-10">
                             <tr>
                                 <th scope="col" class="py-3 px-3">Tienda</th>
@@ -519,20 +576,22 @@
             </div>
         </section>
 
+        <div class="dashboard-section-kicker">Indicadores por sucursal</div>
         <!-- Indicadores por sucursal -->
         <section class="space-y-6 mb-6">
-            <div class="chart-card-animate bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+            <div class="dashboard-card chart-card-animate bg-white rounded-xl shadow-sm border border-slate-200 p-5">
                 <h3 class="text-lg font-semibold text-slate-800 mb-1">Tickets por Sucursal</h3>
                 <p class="text-sm text-slate-500 mb-4">Número de tickets registrados en cada sucursal.</p>
                 <div class="chart-container tall sucursal-compact"><canvas id="chartTicketsSucursal"></canvas></div>
             </div>
-            <div class="chart-card-animate bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+            <div class="dashboard-card chart-card-animate bg-white rounded-xl shadow-sm border border-slate-200 p-5">
                 <h3 class="text-lg font-semibold text-slate-800 mb-1">Ticket Promedio por Sucursal</h3>
                 <p class="text-sm text-slate-500 mb-4">Venta promedio por ticket en cada sucursal.</p>
                 <div class="chart-container tall sucursal-compact"><canvas id="chartTicketPromSucursal"></canvas></div>
             </div>
         </section>
 
+        <div class="dashboard-section-kicker">Productos</div>
         <!-- Unidades vendidas y ranking de productos -->
         <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 mb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
@@ -543,19 +602,26 @@
                 Mostrar Top
                 <select id="topProductosSelector" class="border border-slate-300 rounded-lg shadow-sm py-2 px-3 bg-white focus:ring-indigo-500 focus:border-indigo-500">
                     <option value="10">10</option>
-                    <option value="15">15</option>
                     <option value="20">20</option>
+                    <option value="30">30</option>
+                    <option value="40">40</option>
+                    <option value="50">50</option>
+                    <option value="60">60</option>
+                    <option value="70">70</option>
+                    <option value="80">80</option>
+                    <option value="90">90</option>
+                    <option value="100">100</option>
                 </select>
             </label>
         </div>
 
         <section class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-            <div class="relative bg-white rounded-xl shadow-sm border border-slate-200 p-5 overflow-hidden">
+            <div class="dashboard-card relative bg-white rounded-xl shadow-sm border border-slate-200 p-5 overflow-hidden">
                 <h3 id="tituloUnidadesProductos" class="text-lg font-semibold text-slate-800 mb-1">Top 10 - Unidades Vendidas por Producto</h3>
                  <button type="button" class="absolute top-4 right-4 z-10 inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 bg-white/95 hover:bg-slate-50 text-slate-500 hover:text-slate-700 shadow-sm transition-colors" title="Descargar tabla" aria-label="Descargar tabla" data-table-download="tablaUnidadesProductosBody">⇩</button>
                 <p class="text-sm text-slate-500 mb-4">Productos con mayor cantidad de unidades vendidas.</p>
                 <div class="overflow-x-auto overflow-y-auto max-h-[420px]">
-                    <table class="w-full text-sm text-left text-slate-600">
+                    <table class="w-full text-sm text-left text-slate-600 table-row-hover">
                         <thead class="text-xs text-slate-700 uppercase bg-slate-100 sticky top-0 z-10">
                             <tr>
                                 <th class="py-3 px-3 w-16 text-center">#</th>
@@ -569,21 +635,22 @@
                 </div>
             </div>
             
-            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+            <div class="dashboard-card bg-white rounded-xl shadow-sm border border-slate-200 p-5">
                 <h3 id="tituloTopProductos" class="text-lg font-semibold text-slate-800 mb-1">Top 10 - Productos con Mayor Ingreso Generado</h3>
                 <p class="text-sm text-slate-500 mb-4">Productos con mayor ingreso acumulado.</p>
                 <div class="chart-container"><canvas id="chartProductos"></canvas></div>
             </div>
         </section>
 
+        <div class="dashboard-section-kicker">Cortesías y mermas</div>
         <!-- Cortesías, donaciones y degustaciones -->
         <section class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-            <div class="relative bg-white rounded-xl shadow-sm border border-slate-200 p-5 overflow-hidden">
+            <div class="dashboard-card relative bg-white rounded-xl shadow-sm border border-slate-200 p-5 overflow-hidden">
                 <h3 class="text-lg font-semibold text-slate-800 mb-1">Productos de Cortesía, Donación y Degustación</h3>
                  <button type="button" class="absolute top-4 right-4 z-10 inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 bg-white/95 hover:bg-slate-50 text-slate-500 hover:text-slate-700 shadow-sm transition-colors" title="Descargar tabla" aria-label="Descargar tabla" data-table-download="tablaMermaProductosBody">⇩</button>
                 <p class="text-sm text-slate-500 mb-4">Productos registrados como Cortesía, Donación y Degustación, agrupados por producto y ordenados por unidades.</p>
                 <div class="overflow-x-auto overflow-y-auto max-h-[420px]">
-                    <table class="w-full text-sm text-left text-slate-600">
+                    <table class="w-full text-sm text-left text-slate-600 table-row-hover">
                         <thead class="text-xs text-slate-700 uppercase bg-slate-100 sticky top-0 z-10">
                             <tr>
                                 <th class="py-3 px-3 w-16 text-center">#</th>
@@ -597,21 +664,22 @@
                     </table>
                 </div>
             </div>
-            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+            <div class="dashboard-card bg-white rounded-xl shadow-sm border border-slate-200 p-5">
                 <h3 class="text-lg font-semibold text-slate-800 mb-1">Importe de Cortesía, Donación y Degustación</h3>
                 <p class="text-sm text-slate-500 mb-4">Suma del importe de los productos registrados como Cortesía, Donación y Degustación.</p>
                 <div class="chart-container"><canvas id="chartMermaProductos"></canvas></div>
             </div>
         </section>
 
+        <div class="dashboard-section-kicker">Operación comercial</div>
         <!-- Tablas de promociones y vendedores -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-            <div class="relative bg-white rounded-xl shadow-sm border border-slate-200 p-5 overflow-hidden flex flex-col">
+            <div class="dashboard-card relative bg-white rounded-xl shadow-sm border border-slate-200 p-5 overflow-hidden flex flex-col">
                 <h3 class="text-lg font-semibold text-slate-800 mb-1">Ingresos por Promoción</h3>
                  <button type="button" class="absolute top-4 right-4 z-10 inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 bg-white/95 hover:bg-slate-50 text-slate-500 hover:text-slate-700 shadow-sm transition-colors" title="Descargar tabla" aria-label="Descargar tabla" data-table-download="tablaPromocionesBody">⇩</button>
                 <p class="text-sm text-slate-500 mb-4">Ingresos acumulados y cantidad de tickets asociados a cada promoción.</p>
                 <div class="overflow-y-auto max-h-[420px]">
-                    <table class="w-full text-sm text-left text-slate-600">
+                    <table class="w-full text-sm text-left text-slate-600 table-row-hover">
                         <thead class="text-xs text-slate-700 uppercase bg-slate-100 sticky top-0 z-10">
                             <tr><th class="py-3 px-3">Promoción</th><th class="py-3 px-3 text-center">Tickets</th><th class="py-3 px-3 text-right">Ingreso ($)</th></tr>
                         </thead>
@@ -620,12 +688,12 @@
                     </table>
                 </div>
             </div>
-            <div class="relative bg-white rounded-xl shadow-sm border border-slate-200 p-5 overflow-hidden flex flex-col">
+            <div class="dashboard-card relative bg-white rounded-xl shadow-sm border border-slate-200 p-5 overflow-hidden flex flex-col">
                 <h3 class="text-lg font-semibold text-slate-800 mb-1">Ingresos por Vendedor</h3>
                  <button type="button" class="absolute top-4 right-4 z-10 inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 bg-white/95 hover:bg-slate-50 text-slate-500 hover:text-slate-700 shadow-sm transition-colors" title="Descargar tabla" aria-label="Descargar tabla" data-table-download="tablaVendedoresBody">⇩</button>
                 <p class="text-sm text-slate-500 mb-4">Ingresos, tickets y ticket promedio generados por cada vendedor.</p>
                 <div class="overflow-y-auto max-h-[420px]">
-                    <table class="w-full text-sm text-left text-slate-600">
+                    <table class="w-full text-sm text-left text-slate-600 table-row-hover">
                         <thead class="text-xs text-slate-700 uppercase bg-slate-100 sticky top-0 z-10">
                             <tr><th class="py-3 px-3">Vendedor</th><th class="py-3 px-3 text-center">Tickets</th><th class="py-3 px-3 text-right">Ingreso ($)</th><th class="py-3 px-3 text-right">Ticket Prom.</th></tr>
                         </thead>
@@ -636,15 +704,16 @@
             </div>
         </div>
 
+        <div class="dashboard-section-kicker">Rankings</div>
         <!-- Top Tablas y Productos -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-            <div class="relative bg-white rounded-xl shadow-sm border border-slate-200 p-5 overflow-y-auto max-h-[400px]">
+            <div class="chart-card-animate dashboard-card relative bg-white rounded-xl shadow-sm border border-slate-200 p-5 overflow-y-auto max-h-[400px]">
                 <h3 class="text-lg font-semibold text-slate-800 mb-1 pr-10">Top Clientes</h3>
                 <button type="button" class="absolute top-4 right-4 z-10 inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 bg-white/95 hover:bg-slate-50 text-slate-500 hover:text-slate-700 shadow-sm transition-colors" title="Descargar tabla" aria-label="Descargar tabla" data-list-download="listClientesNormales">⇩</button>
                 <p class="text-sm text-slate-500 mb-4">Clientes con mayor monto de compra acumulado.</p>
                 <ul id="listClientesNormales" class="divide-y divide-slate-100"></ul>
             </div>
-            <div class="relative bg-white rounded-xl shadow-sm border border-slate-200 p-5 overflow-y-auto max-h-[400px]">
+            <div class="chart-card-animate dashboard-card relative bg-white rounded-xl shadow-sm border border-slate-200 p-5 overflow-y-auto max-h-[400px]">
                 <h3 class="text-lg font-semibold text-slate-800 mb-1 pr-10">Top Supervisores</h3>
                 <button type="button" class="absolute top-4 right-4 z-10 inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 bg-white/95 hover:bg-slate-50 text-slate-500 hover:text-slate-700 shadow-sm transition-colors" title="Descargar tabla" aria-label="Descargar tabla" data-list-download="listSupervisores">⇩</button>
                 <p class="text-sm text-slate-500 mb-4">Ventas netas acumuladas por zona.</p>
@@ -711,7 +780,7 @@
         const urlsPorMes = {
             "Enero": "https://script.google.com/macros/s/AKfycbwyMl4aARrvsBTB7MeRnxb7Z0FK09MY4L4PNFzbBJvzJ6i08JGa1sIGlVK3CQbQOSzh/exec",
             "Febrero": "https://script.google.com/macros/s/AKfycbwpQur8UaL24keXCAPkLU_eoLy0mod1OrSxSLIjdORmbPRKJRt27u1Mu8RAG4xgCL0p/exec",
-            "Marzo": "https://script.google.com/macros/s/TU_ID_DE_MARZO/exec",
+            "Marzo": "https://script.google.com/macros/s/AKfycbw2Gv1q8Sax9Gsvpkwo0sWA9sACyAn3rFQWS0SqZSzp063TB7INbsTKnpabQ0NqUlvVJA/exec",
             "Abril": "https://script.google.com/macros/s/TU_ID_DE_ABRIL/exec",
             "Mayo": "https://script.google.com/macros/s/TU_ID_DE_MAYO/exec",
             "Junio": "https://script.google.com/macros/s/TU_ID_DE_JUNIO/exec",
@@ -813,6 +882,10 @@
         const advancedFiltersToggle = document.getElementById('advancedFiltersToggle');
         const advancedFiltersContent = document.getElementById('advancedFiltersContent');
         const advancedFiltersLabel = document.getElementById('advancedFiltersLabel');
+        const advancedFiltersShell = document.getElementById('advancedFilters');
+        const dashboardStatus = document.getElementById('dashboardStatus');
+        const scrollProgress = document.getElementById('scrollProgress');
+        const backToFilters = document.getElementById('backToFilters');
         let loadingTimer = null;
         let loadingStartedAt = 0;
         let loadingStageTimer = null;
@@ -822,10 +895,33 @@
             const abierto = advancedFiltersContent.classList.toggle('open');
             advancedFiltersToggle.setAttribute('aria-expanded', abierto ? 'true' : 'false');
             advancedFiltersContent.setAttribute('aria-hidden', abierto ? 'false' : 'true');
-            advancedFiltersLabel.textContent = abierto ? 'Ocultar' : 'Mostrar';
+            advancedFiltersLabel.textContent = abierto ? 'Ocultar filtros' : 'Mostrar filtros';
+            advancedFiltersShell?.classList.toggle('is-open', abierto);
         }
 
+        function updateDashboardStatus(ready = mainData.length > 0) {
+            if (!dashboardStatus) return;
+            dashboardStatus.classList.toggle('ready', ready);
+            const text = dashboardStatus.querySelector('span:last-child');
+            if (text) text.textContent = ready ? `Datos listos · ${selectMes?.value || ''}` : 'Esperando datos';
+        }
+
+        function updateScrollProgress() {
+            const max = document.documentElement.scrollHeight - window.innerHeight;
+            const ratio = max > 0 ? (window.scrollY / max) * 100 : 0;
+            if (scrollProgress) scrollProgress.style.width = `${Math.min(100, Math.max(0, ratio))}%`;
+            if (backToFilters) backToFilters.classList.toggle('show', window.scrollY > 620);
+        }
+
+        backToFilters?.addEventListener('click', () => {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+
         advancedFiltersToggle.addEventListener('click', toggleAdvancedFilters);
+        window.addEventListener('scroll', updateScrollProgress, { passive: true });
+        window.addEventListener('resize', updateScrollProgress);
+        updateScrollProgress();
+        updateDashboardStatus(false);
 
         function formatElapsed(ms) {
             const totalSeconds = Math.floor(ms / 1000);
@@ -1130,6 +1226,7 @@
         }
 
         function renderDashboard(data) {
+            updateDashboardStatus(true);
             let ventasTotal = 0;
             const ticketsUnicos = new Set();
             const callCenterCount = new Set();
